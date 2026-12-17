@@ -1,0 +1,30 @@
+{
+  "name": "com.kokoro.voicestudio",
+  "displayName": "Kokoro VoiceStudio",
+  "description": "Kokoro VoiceStudio description",
+  "author": "kokoro (http://kokorogames.net)",
+  "version": "0.0.0",
+  "unity": "2022.3",
+  "keywords": [
+    "package",
+    "unity",
+    "VoiceStudio"
+  ],
+  "dependencies": {},
+  "enableLockFile": true,
+  "resolutionStrategy": "highest",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hkokoro/VoiceStudio.git"
+  },
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/hkokoro/VoiceStudio/issues"
+  },
+  "homepage": "https://github.com/hkokoro/VoiceStudio#readme",
+  "devDependencies": {}
+}

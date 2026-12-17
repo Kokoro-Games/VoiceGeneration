@@ -1,0 +1,10 @@
+{
+  "name": "kokoro.VoiceStudio.Editor",
+  "rootNamespace": "kokoro.VoiceStudio.Editor",
+  "references": [
+    "kokoro.VoiceStudio"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

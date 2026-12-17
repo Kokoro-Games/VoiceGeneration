@@ -1,0 +1,13 @@
+{
+  "name": "kokoro.VoiceStudio.Tests",
+  "rootNamespace": "kokoro.VoiceStudio.Tests",
+  "references": [
+    "kokoro.VoiceStudio"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

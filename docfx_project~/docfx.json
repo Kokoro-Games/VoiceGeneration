@@ -1,0 +1,56 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dotnet/docfx/main/schemas/docfx.schema.json",
+  "metadata": [
+    {
+      "src": [
+        {
+          "files": [
+            "kokoro.VoiceStudio.csproj"
+          ],
+          "exclude": [
+            "**/bin/**",
+            "**/obj/**"
+          ],
+          "src": "../../.."
+        }
+      ],
+      "dest": "api"
+    }
+  ],
+  "build": {
+    "content": [
+      {
+        "files": [
+          "**/*.{md,yml}"
+        ],
+        "exclude": [
+          "_site/**"
+        ]
+      }
+    ],
+    "resource": [
+      {
+        "files": [
+          "images/**"
+        ]
+      }
+    ],
+    "output": "../Documentation~",
+    "template": [
+      "default",
+      "modern",
+      "Templates/Custom"
+    ],
+    "globalMetadata": {
+      "_appName": "Kokoro Documentation",
+      "_appTitle": "VoiceStudio",
+      "_enableSearch": true,
+      "pdf": true,
+      "gitContribute": {
+        "repo": "https://github.com/Kokoro-Games/CharacterController2D",
+        "branch": "main"
+      },
+      "_appLogoPath": "images/KokoroLogo.png"
+    }
+  }
+}

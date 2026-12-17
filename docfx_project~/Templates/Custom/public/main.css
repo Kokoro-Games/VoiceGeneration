@@ -1,0 +1,20 @@
+.inheritedMembers {
+    display: none; /* Hides elements with the inheritedMembers class */
+}
+
+.inheritance {
+    display: none; /* Hides elements with the inheritedMembers class */
+}
+
+.navbar-brand img {
+    height: 36px !important;
+    width: auto !important;
+    max-height: 36px !important;
+    margin-right: 30px;
+}
+
+/* Optional: align nicely vertically */
+.navbar-brand {
+    display: flex;
+    align-items: center;
+}
