@@ -63,10 +63,6 @@
 .vs-compact .vs-model .vs-device, .vs-compact .vs-model .vs-type,
 .vs-narrow .vs-model .vs-memory, .vs-monitor .vs-hidden { display: none; }
 
-.voice-settings-scroll .foldoutContainer > Foldout {
-    margin-left: 0;
-}
-
 .voice-settings .unity-base-field > .unity-base-field__label {
     width: 164px;
     min-width: 164px;

@@ -5,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 
-namespace Kokoro.VoiceStudio.Tests
+namespace Kokoro.VoiceGeneration.Tests
 {
     public class DiscoveryTests
     {
@@ -56,7 +56,7 @@ namespace Kokoro.VoiceStudio.Tests
                 await new VoiceStudioClient(Remote(), "secret", http).CheckHealthAsync();
                 Assert.Fail();
             }
-            catch (VoiceStudioException e)
+            catch (VoiceGenerationException e)
             {
                 Assert.AreEqual(HttpStatusCode.Unauthorized, e.StatusCode);
                 StringAssert.DoesNotContain("private", e.Message);
@@ -73,7 +73,7 @@ namespace Kokoro.VoiceStudio.Tests
                 await new VoiceStudioClient(Remote(), transport: http).GetVoicesAsync();
                 Assert.Fail();
             }
-            catch (VoiceStudioException)
+            catch (VoiceGenerationException)
             {
             }
         }

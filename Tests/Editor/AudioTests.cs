@@ -6,7 +6,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
-namespace Kokoro.VoiceStudio.Tests
+namespace Kokoro.VoiceGeneration.Tests
 {
     public sealed class AudioTests
     {
@@ -56,10 +56,10 @@ namespace Kokoro.VoiceStudio.Tests
             var wav = Wave(2400);
             try
             {
-                await VoiceStudio.Assets.ExportAsync(wav, path);
+                await VoiceGeneration.Assets.ExportAsync(wav, path);
                 try
                 {
-                    await VoiceStudio.Assets.ExportAsync(Wave(4800), path);
+                    await VoiceGeneration.Assets.ExportAsync(Wave(4800), path);
                     Assert.Fail("Unexpected overwrite.");
                 }
                 catch (IOException)
@@ -76,7 +76,7 @@ namespace Kokoro.VoiceStudio.Tests
         [Test]
         public async Task ImportReplaceCancelAndRollback()
         {
-            var assets = VoiceStudio.Assets;
+            var assets = VoiceGeneration.Assets;
             string path = "Assets/VoiceStudioTest_" + Guid.NewGuid().ToString("N") + ".wav";
             byte[] first = Wave(12000);
             byte[] second = Wave(24000);

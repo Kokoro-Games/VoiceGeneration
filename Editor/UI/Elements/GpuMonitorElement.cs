@@ -1,6 +1,6 @@
 using UnityEngine.UIElements;
 
-namespace Kokoro.VoiceStudio
+namespace Kokoro.VoiceGeneration
 {
     internal sealed class GpuMonitorElement : VisualElement
     {

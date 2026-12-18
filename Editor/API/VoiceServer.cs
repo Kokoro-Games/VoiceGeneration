@@ -2,17 +2,25 @@ using System;
 using System.Net;
 using Newtonsoft.Json;
 
-namespace Kokoro.VoiceStudio
+namespace Kokoro.VoiceGeneration
 {
+    /// <summary>Immutable connection settings without authentication credentials.</summary>
     public sealed class VoiceServer
     {
+        /// <summary>Stable key used by the local connection registry.</summary>
         public string Id { get; }
+        /// <summary>Name shown in the editor.</summary>
         public string Name { get; }
+        /// <summary>Normalized absolute server root including a trailing slash.</summary>
         public Uri BaseUri { get; }
+        /// <summary>Time limit in seconds for individual discovery calls.</summary>
         public int TimeoutSeconds { get; }
+        /// <summary>Time limit in seconds for the speech HTTP request.</summary>
         public int GenerationTimeoutSeconds { get; }
+        /// <summary>Time limit in seconds for model preparation.</summary>
         public int LoadingTimeoutSeconds { get; }
 
+        /// <summary>Create a connection with a generated or supplied ID. Remote connections require HTTPS.</summary>
         [JsonConstructor]
         public VoiceServer(string name, Uri baseUri, int timeoutSeconds = 15,
             int generationTimeoutSeconds = 300, string id = null, int loadingTimeoutSeconds = 1200)

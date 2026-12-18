@@ -1,0 +1,13 @@
+.voice-studio-section {
+    background-color: #2D2D2D;
+    margin-top: 5px;
+}
+
+.voice-studio-section > Foldout {
+    margin-left: 0;
+}
+
+.voice-studio-section .unity-foldout__content {
+    padding-right: 5px;
+    padding-bottom: 5px;
+}

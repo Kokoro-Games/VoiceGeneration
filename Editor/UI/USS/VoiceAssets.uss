@@ -1,0 +1,23 @@
+.voice-asset-test {
+    min-height: 54px;
+    white-space: normal;
+}
+
+.voice-asset-field > .unity-base-field__label {
+    width: 124px;
+    min-width: 124px;
+    margin-right: 6px;
+}
+
+.voice-asset .voice-asset-hidden {
+    display: none;
+}
+
+.voice-asset-note {
+    white-space: normal;
+    margin-bottom: 4px;
+}
+
+.voice-asset > Button {
+    margin-top: 6px;
+}

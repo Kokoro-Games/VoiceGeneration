@@ -6,7 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Networking;
 
-namespace Kokoro.VoiceStudio
+namespace Kokoro.VoiceGeneration
 {
     // Keep Unity's version-sensitive preview methods in one adapter.
     internal static class EditorAudio
@@ -43,11 +43,16 @@ namespace Kokoro.VoiceStudio
         int startFrame;
         int revision;
         bool loop;
+        /// <summary>Recording associated with the current preview.</summary>
         public VoiceAudio Audio { get; private set; }
+        /// <summary>Whether playback is paused.</summary>
         public bool IsPaused { get; private set; }
+        /// <summary>Whether the editor is playing this preview.</summary>
         public bool IsPlaying => clip != null && !IsPaused && EditorAudio.Playing();
+        /// <summary>Playback position in seconds.</summary>
         public float PositionSeconds => clip != null ? Math.Max(0, EditorAudio.Position()) / (float)clip.frequency :
             Audio == null ? 0 : startFrame / (float)Audio.SampleRate;
+        /// <summary>Whether to repeat the preview.</summary>
         public bool Loop
         {
             get => loop;
@@ -65,6 +70,7 @@ namespace Kokoro.VoiceStudio
         {
         }
 
+        /// <summary>Decode a generation result and start playback. Completion does not wait for playback to finish.</summary>
         public async Task PlayAsync(VoiceGenerationResult result, CancellationToken token = default)
         {
             int request = ++revision;
@@ -78,6 +84,7 @@ namespace Kokoro.VoiceStudio
             }
         }
 
+        /// <summary>Start a decoded preview at the given volume and time on the main thread. Playback errors are logged.</summary>
         public async void Play(VoiceAudio audio, float volume = 1f, float startSeconds = 0)
         {
             try
@@ -151,6 +158,7 @@ namespace Kokoro.VoiceStudio
         static int Frame(VoiceAudio audio, float seconds) =>
             (int)Math.Clamp((double)seconds * audio.SampleRate, 0, audio.Frames - 1);
 
+        /// <summary>Pause the current preview.</summary>
         public void Pause()
         {
             if (pending != null)
@@ -165,6 +173,7 @@ namespace Kokoro.VoiceStudio
             }
         }
 
+        /// <summary>Continue a paused preview.</summary>
         public void Resume()
         {
             if (IsPaused)
@@ -177,6 +186,7 @@ namespace Kokoro.VoiceStudio
             }
         }
 
+        /// <summary>Move playback to the requested time in seconds.</summary>
         public void Seek(float seconds)
         {
             if (pending != null)
@@ -199,6 +209,7 @@ namespace Kokoro.VoiceStudio
 
         void OnModeChanged(PlayModeStateChange state) => Stop();
 
+        /// <summary>Cancel pending preview loading and release temporary playback resources.</summary>
         public void Stop()
         {
             revision++;

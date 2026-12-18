@@ -1,0 +1,8 @@
+{
+  "name": "Kokoro.VoiceGeneration.PublicApi.Tests.Editor",
+  "rootNamespace": "VoiceGenerationIntegration.Tests",
+  "references": ["Kokoro.VoiceGeneration.Editor"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

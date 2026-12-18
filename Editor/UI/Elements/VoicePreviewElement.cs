@@ -1,14 +1,13 @@
 using System;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace Kokoro.VoiceStudio
+namespace Kokoro.VoiceGeneration
 {
     /// <summary>Embeddable UI Toolkit transport for decoded speech. Set Audio on Unity's main thread.</summary>
     public sealed class VoicePreviewElement : VisualElement
     {
-        readonly VoicePreviewService player = VoiceStudio.Preview;
+        readonly VoicePreviewService player = VoiceGeneration.Preview;
         readonly VisualElement waveform = new VisualElement();
         readonly Button play;
         readonly Button stop;
@@ -20,6 +19,7 @@ namespace Kokoro.VoiceStudio
         float position;
         bool tracking;
 
+        /// <summary>Recording displayed by this transport. Assign null to clear the waveform.</summary>
         public VoiceAudio Audio
         {
             get => audio;
@@ -35,15 +35,11 @@ namespace Kokoro.VoiceStudio
 
         bool OwnsPlayback => audio != null && player.Audio == audio;
 
+        /// <summary>Build a waveform and transport using the shared editor preview session.</summary>
         public VoicePreviewElement()
         {
             AddToClassList("voice-preview");
-            var path = AssetDatabase.GUIDToAssetPath("c6d4772d08924f299be93e0f443560fb");
-            var sheet = AssetDatabase.LoadAssetAtPath<StyleSheet>(path);
-            if (sheet != null)
-            {
-                styleSheets.Add(sheet);
-            }
+            VoiceGenerationUI.AddStyles(this, VoiceGenerationUI.Preview);
             waveform.AddToClassList("voice-waveform");
             waveform.tooltip = "Click to seek.";
             waveform.generateVisualContent += Draw;

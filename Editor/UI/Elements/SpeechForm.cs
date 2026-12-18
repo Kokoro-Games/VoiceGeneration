@@ -9,9 +9,9 @@ using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace Kokoro.VoiceStudio
+namespace Kokoro.VoiceGeneration
 {
-    internal sealed class SpeechForm : VisualElement
+    internal sealed partial class SpeechForm : VisualElement
     {
         const string Default = "Default";
         const string Profile = "Server profile";
@@ -41,6 +41,10 @@ namespace Kokoro.VoiceStudio
         string external;
         string origin;
         string serverName;
+        string providerId;
+        VoiceProviderCapabilities capabilities = new VoiceProviderCapabilities();
+        readonly VisualElement languageRow;
+        readonly Foldout advanced;
         bool remote;
         double? limit;
         internal readonly TextField Speech = new TextField { multiline = true, name = "speech-text" };
@@ -48,8 +52,10 @@ namespace Kokoro.VoiceStudio
 
         internal SpeechForm(string initialLanguage)
         {
-            var voice = InspectorUtilities.CreateSection("Voice", true, this);
+            AddAssetControls();
+            var voice = VoiceGenerationUI.CreateSection("Voice", true, this);
             var row = Row();
+            languageRow = row;
             language.value = initialLanguage ?? "";
             language.textEdition.placeholder = "Auto";
             language.AddToClassList("speech-grow");
@@ -66,7 +72,7 @@ namespace Kokoro.VoiceStudio
             });
             Field(voice, source, "Use the default voice, a saved profile, a reference recording or voice design tags.");
             Field(voice, profiles, "Saved voice on the selected server.");
-            Field(voice, instructions, "Comma-separated OmniVoice tags, for example female, young adult, low pitch.");
+            Field(voice, instructions, "Comma-separated voice design tags, for example female, young adult, low pitch.");
             instructions.textEdition.placeholder = "female, young adult, low pitch";
             var files = Row();
             Field(reference, clip, "Drop a readable AudioClip here or browse for a WAV file.");
@@ -84,9 +90,19 @@ namespace Kokoro.VoiceStudio
             voice.Add(notice);
             source.RegisterValueChangedCallback(_ => ShowMode());
 
-            var text = InspectorUtilities.CreateSection("Speech", true, this);
+            advanced = VoiceGenerationUI.CreateSection("Advanced settings", false, this);
+            Field(advanced, seed, "Use -1 for the server default, or a fixed non-negative seed for repeatable takes.");
+            Field(advanced, duration, "Set a target duration in seconds. Zero uses the speed setting.");
+            duration.RegisterValueChangedCallback(e => speed.SetEnabled(!capabilities.SupportsAdvancedSettings || e.newValue == 0));
+            Field(advanced, steps, "Number of synthesis steps. Zero uses the server default.");
+            Field(advanced, guidance, "Guidance scale for speech synthesis.");
+            Field(advanced, gap, "Pause between paragraphs, from 0 to 5000 milliseconds.");
+            Field(advanced, denoise, "Apply server denoising.");
+            Field(advanced, bits, "Bit depth requested for the output WAV.");
+
+            var text = VoiceGenerationUI.CreateSection("Speech", true, this);
             Speech.AddToClassList("speech-input");
-            Speech.tooltip = "Text sent to the selected VoiceStudio server when you generate.";
+            Speech.tooltip = "Text sent to the selected speech provider when you generate.";
             Speech.textEdition.placeholder = "Enter text to generate speech…";
             text.Add(Speech);
             tags.tooltip = "Insert an engine-supported expression at the cursor.";
@@ -103,15 +119,6 @@ namespace Kokoro.VoiceStudio
             });
             text.Add(tags);
 
-            var advanced = InspectorUtilities.CreateSection("Advanced settings", false, this);
-            Field(advanced, seed, "Use -1 for the server default, or a fixed non-negative seed for repeatable takes.");
-            Field(advanced, duration, "Set a target duration in seconds. Zero uses the speed setting.");
-            duration.RegisterValueChangedCallback(e => speed.SetEnabled(e.newValue == 0));
-            Field(advanced, steps, "Number of synthesis steps. Zero uses the server default.");
-            Field(advanced, guidance, "Guidance scale for OmniVoice synthesis.");
-            Field(advanced, gap, "Pause between paragraphs, from 0 to 5000 milliseconds.");
-            Field(advanced, denoise, "Apply server denoising.");
-            Field(advanced, bits, "Bit depth requested for the output WAV.");
             RegisterCallback<ChangeEvent<string>>(_ => Changed?.Invoke());
             RegisterCallback<ChangeEvent<int>>(_ => Changed?.Invoke());
             RegisterCallback<ChangeEvent<float>>(_ => Changed?.Invoke());
@@ -165,19 +172,36 @@ namespace Kokoro.VoiceStudio
             languages.SetValueWithoutNotify(query.Length == 0 ? "Choose…" : $"{matches.Count} matches");
         }
 
-        internal void Configure(VoiceServer server, VoiceEngine engine, IReadOnlyList<VoiceInfo> voices)
+        internal void ClearDestination()
         {
+            remote = false;
+            serverName = null;
+            ShowMode();
+        }
+
+        internal void Configure(IVoiceGenerationProvider provider, VoiceProviderCapabilities engine)
+        {
+            capabilities = engine;
+            providerId = provider.Id;
+            var server = (provider as IVoiceServerProvider)?.Server;
+            var voices = engine.Voices;
             string previous = source.value;
-            string key = server.Id + "|" + server.BaseUri;
+            string key = provider.Id + "|" + server?.Id + "|" + server?.BaseUri;
             string profile = origin == key && ids.TryGetValue(profiles.value ?? "", out var current) ? current : null;
             origin = key;
-            remote = !server.BaseUri.IsLoopback;
-            serverName = server.Name;
+            configuredServer = server?.Id;
+            remote = server == null || !server.BaseUri.IsLoopback;
+            serverName = server?.Name ?? provider.DisplayName;
+            localPreset.parent.EnableInClassList("speech-hidden", !engine.SupportsSpeed && !engine.SupportsAdvancedSettings);
+            speed.EnableInClassList("speech-hidden", !engine.SupportsSpeed);
+            speed.SetEnabled(!engine.SupportsAdvancedSettings || duration.value == 0);
+            advanced.parent.EnableInClassList("speech-hidden", !engine.SupportsAdvancedSettings);
+            languageRow.EnableInClassList("speech-hidden", engine.Languages.Count == 0);
             limit = engine.MaxReferenceSeconds;
             names = engine.Languages?.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().OrderBy(x => x).ToList() ?? new List<string>();
             FilterLanguages();
             ids.Clear();
-            foreach (var voice in voices.Where(x => x.Type == "profile"))
+            foreach (var voice in voices)
             {
                 string name = string.IsNullOrWhiteSpace(voice.Name) ? voice.Id : voice.Name;
                 if (ids.ContainsKey(name))
@@ -189,7 +213,7 @@ namespace Kokoro.VoiceStudio
             profiles.choices = ids.Keys.ToList();
             profiles.SetValueWithoutNotify(ids.FirstOrDefault(x => x.Value == profile).Key ?? "Select profile…");
             var modes = new List<string> { Default };
-            if (ids.Count > 0)
+            if (server != null && ids.Count > 0)
             {
                 modes.Add(Profile);
             }
@@ -203,7 +227,7 @@ namespace Kokoro.VoiceStudio
             }
             source.choices = modes;
             source.SetValueWithoutNotify(modes.Contains(previous) ? previous : Default);
-            tags.choices = engine.Options?.ReactionTags?.ToList() ?? new List<string>();
+            tags.choices = engine.ReactionTags?.ToList() ?? new List<string>();
             tags.SetValueWithoutNotify("Insert expression…");
             tags.EnableInClassList("speech-hidden", tags.choices.Count == 0);
             ShowMode();
@@ -215,6 +239,11 @@ namespace Kokoro.VoiceStudio
             instructions.EnableInClassList("speech-hidden", source.value != Design);
             reference.EnableInClassList("speech-hidden", source.value != Reference);
             notice.EnableInClassList("speech-hidden", !remote);
+            if (!remote)
+            {
+                notice.text = string.Empty;
+                return;
+            }
             notice.text = source.value == Reference
                 ? $"Text and reference audio will be uploaded to {serverName}."
                 : $"Text will be sent to {serverName}.";
@@ -222,10 +251,10 @@ namespace Kokoro.VoiceStudio
 
         string SelectedLanguage => names.FirstOrDefault(x => string.Equals(x, language.value.Trim(), StringComparison.OrdinalIgnoreCase));
 
-        internal string ValidationError()
+        internal string ValidationError(bool requireText = true)
         {
             {
-                if (!string.IsNullOrWhiteSpace(language.value) && SelectedLanguage == null)
+                if (names.Count > 0 && !string.IsNullOrWhiteSpace(language.value) && SelectedLanguage == null)
                 {
                     return "Choose a matching language or clear the field for Auto.";
                 }
@@ -245,11 +274,11 @@ namespace Kokoro.VoiceStudio
                 {
                     return "Enter voice design tags.";
                 }
-                if (seed.value < -1 || duration.value < 0 || steps.value < 0 || gap.value is < 0 or > 5000)
+                if (capabilities.SupportsAdvancedSettings && (seed.value < -1 || duration.value < 0 || steps.value < 0 || gap.value is < 0 or > 5000))
                 {
                     return "Check seed, duration, steps and paragraph gap in Advanced settings.";
                 }
-                if (string.IsNullOrWhiteSpace(Speech.value))
+                if (requireText && string.IsNullOrWhiteSpace(Speech.value))
                 {
                     return "Enter speech text.";
                 }
@@ -257,35 +286,46 @@ namespace Kokoro.VoiceStudio
             return null;
         }
 
-        internal async Task<VoiceGenerationRequest> SnapshotAsync(CancellationToken token)
+        VoiceGenerationRequest CurrentSettings()
         {
             var request = new VoiceGenerationRequest
             {
                 Text = Speech.value,
-                Engine = "omnivoice",
+                Engine = capabilities.Engine,
+                ProviderId = source.value == Profile ? providerId : null,
                 Language = SelectedLanguage,
-                ProfileId = source.value == Profile ? ids[profiles.value] : null,
+                ProfileId = source.value == Profile && ids.TryGetValue(profiles.value ?? "", out var id) ? id : null,
+                ServerId = source.value == Profile ? configuredServer : null,
                 Instructions = source.value == Design ? instructions.value.Trim() : null,
-                Speed = duration.value == 0 ? speed.value : null,
-                DurationSeconds = duration.value > 0 ? duration.value : null,
-                Seed = seed.value >= 0 ? seed.value : null,
-                Steps = steps.value > 0 ? steps.value : null,
-                ParagraphGapMilliseconds = gap.value,
-                GuidanceScale = guidance.value,
-                Denoise = denoise.value,
-                WavBits = int.Parse(bits.value)
+                Speed = capabilities.SupportsSpeed && (!capabilities.SupportsAdvancedSettings || duration.value == 0) ? speed.value : null
             };
+            if (capabilities.SupportsAdvancedSettings)
+            {
+                request.DurationSeconds = duration.value > 0 ? duration.value : null;
+                request.Seed = seed.value >= 0 ? seed.value : null;
+                request.Steps = steps.value > 0 ? steps.value : null;
+                request.ParagraphGapMilliseconds = gap.value;
+                request.GuidanceScale = guidance.value;
+                request.Denoise = denoise.value;
+                request.WavBits = int.Parse(bits.value);
+            }
             if (source.value == Reference)
             {
                 request.ReferenceAudio = clip.value as AudioClip;
                 request.ReferenceText = transcript.value;
-                if (external != null)
+            }
+            return request;
+        }
+
+        internal async Task<VoiceGenerationRequest> SnapshotAsync(CancellationToken token)
+        {
+            var request = CurrentSettings();
+            if (source.value == Reference && external != null)
+            {
+                request.ReferenceWav = await File.ReadAllBytesAsync(external, token);
+                if (WaveData.Inspect(request.ReferenceWav).duration > limit)
                 {
-                    request.ReferenceWav = await File.ReadAllBytesAsync(external, token);
-                    if (WaveData.Inspect(request.ReferenceWav).duration > limit)
-                    {
-                        throw new ArgumentException($"Choose a reference of {limit:0.#} seconds or less.");
-                    }
+                    throw new ArgumentException($"Choose a reference of {limit:0.#} seconds or less.");
                 }
             }
             return request;

@@ -5,14 +5,15 @@ using System.Threading.Tasks;
 using UnityEditor;
 using UnityEngine;
 
-namespace Kokoro.VoiceStudio
+namespace Kokoro.VoiceGeneration
 {
     /// <summary>Writes new WAVs by default. Only marked, explicitly selected clips can be replaced.</summary>
     public sealed class VoiceAssetService
     {
-        const string Owner = "Kokoro.VoiceStudio:";
+        const string Owner = "Kokoro.VoiceGeneration:";
         const ImportAssetOptions Import = ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate;
 
+        /// <summary>Build a project WAV path in the configured output folder.</summary>
         public string DefaultPath(string filename)
         {
             {
@@ -69,9 +70,11 @@ namespace Kokoro.VoiceStudio
             }//Validation
         }
 
+        /// <summary>Import a generation result as a new project WAV and return the imported clip.</summary>
         public Task<AudioClip> SaveAsync(VoiceGenerationResult result, string path, CancellationToken token = default) =>
             SaveAsync(result.AudioBytes, path, token);
 
+        /// <summary>Import complete WAV bytes at an unused path under Assets.</summary>
         public async Task<AudioClip> SaveAsync(byte[] wav, string path, CancellationToken token = default)
         {
             await Awaitable.MainThreadAsync();
@@ -79,9 +82,11 @@ namespace Kokoro.VoiceStudio
             return await WriteAsync(wav, ValidatePath(path), null, token);
         }
 
+        /// <summary>Replace a selected generated WAV while keeping its asset identity.</summary>
         public Task<AudioClip> ReplaceAsync(VoiceGenerationResult result, AudioClip clip, CancellationToken token = default) =>
             ReplaceAsync(result.AudioBytes, clip, token);
 
+        /// <summary>Write new WAV bytes to a selected generated clip while retaining its GUID.</summary>
         public async Task<AudioClip> ReplaceAsync(byte[] wav, AudioClip clip, CancellationToken token = default)
         {
             await Awaitable.MainThreadAsync();
@@ -104,7 +109,7 @@ namespace Kokoro.VoiceStudio
                     || AssetDatabase.AssetPathToGUID(path) != guid || AssetImporter.GetAtPath(path)?.userData != Owner + guid
                     || !AssetDatabase.IsOpenForEdit(path))
                 {
-                    throw new IOException("Only writable WAVs created by VoiceStudio can be replaced.");
+                    throw new IOException("Only writable WAVs created by Voice Generation can be replaced.");
                 }
             }//Validation
         }
@@ -126,7 +131,7 @@ namespace Kokoro.VoiceStudio
                             float value = BitConverter.ToSingle(copy, i);
                             if (float.IsNaN(value) || float.IsInfinity(value))
                             {
-                                throw new VoiceStudioException("The WAV contains invalid audio samples.");
+                                throw new VoiceGenerationException("The WAV contains invalid audio samples.");
                             }
                         }
                     }
@@ -211,6 +216,7 @@ namespace Kokoro.VoiceStudio
             }
         }
 
+        /// <summary>Write a generated WAV to an unused absolute path outside the project.</summary>
         public Task ExportAsync(VoiceGenerationResult result, string path, CancellationToken token = default) =>
             ExportAsync(result.AudioBytes, path, token);
 

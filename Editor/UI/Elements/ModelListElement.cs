@@ -3,17 +3,17 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine.UIElements;
 
-namespace Kokoro.VoiceStudio
+namespace Kokoro.VoiceGeneration
 {
     internal sealed class ModelListElement : VisualElement
     {
         readonly Label summary = new Label();
         readonly DropdownField filter = new DropdownField(new List<string> { "All types" }, 0);
         readonly VisualElement rows = new VisualElement();
-        readonly Action<string> run;
+        readonly Action<string, string> run;
         string snapshot;
 
-        internal ModelListElement(Action<string> run)
+        internal ModelListElement(Action<string, string> run)
         {
             this.run = run;
             var toolbar = new VisualElement();
@@ -32,7 +32,7 @@ namespace Kokoro.VoiceStudio
             Cell(header, "Model", "name", "Hover over a model to see its full identifier.");
             Cell(header, "Type", "type", "Speech, recognition or translation.");
             Cell(header, "Status", "status", "Current memory state.");
-            Cell(header, "Device", "device", "Execution device reported by VoiceStudio.");
+            Cell(header, "Device", "device", "Execution device reported by the provider.");
             Cell(header, "VRAM", "memory", "Reported model memory. A dash means unavailable.");
             Cell(header, "Action", "action", "Only supported actions are shown.");
             Add(header);
@@ -68,7 +68,7 @@ namespace Kokoro.VoiceStudio
 
         internal void Display(IReadOnlyList<InstalledVoiceModel> installed, IReadOnlyList<LoadedVoiceModel> loaded, VoiceModelStatus status)
         {
-            var key = string.Join("|", installed.Select(m => $"{m.Repository}:{m.Role}:{VoiceStudioClient.IsOmniVoice(m)}"))
+            var key = string.Join("|", installed.Select(m => $"{m.Repository}:{m.Role}:{m.CanLoad}"))
                 + "/" + string.Join("|", loaded.Select(m => $"{m.Id}:{m.Name}:{m.Checkpoint}:{m.Device}:{m.VramMB}:{m.Unloadable}:{m.Note}"))
                 + $"/{status.Loaded}:{status.Loading}:{status.Checkpoint}:{status.Error}";
             if (key == snapshot)
@@ -104,10 +104,10 @@ namespace Kokoro.VoiceStudio
             string id = model?.Repository ?? resident.Checkpoint ?? resident.Id;
             string role = model?.Role ?? "Other";
             line.userData = role;
-            bool omni = model != null && VoiceStudioClient.IsOmniVoice(model);
-            bool loading = omni && status.Loading;
-            bool failed = omni && !string.IsNullOrEmpty(status.Error);
-            bool ready = resident != null || (omni && status.Loaded && status.Checkpoint == id);
+            bool loadable = model != null && model.CanLoad;
+            bool loading = loadable && status.Loading;
+            bool failed = loadable && !string.IsNullOrEmpty(status.Error);
+            bool ready = resident != null || (loadable && status.Loaded && status.Checkpoint == id);
             string state = loading ? "Loading" : failed ? "Failed" : ready ? "Loaded" : "Idle";
             string name = model == null ? resident.Name ?? resident.Id : id.Substring(id.LastIndexOf('/') + 1);
             Cell(line, name, "name", id);
@@ -129,7 +129,7 @@ namespace Kokoro.VoiceStudio
                 {
                     if (confirm)
                     {
-                        run(resident.Id);
+                        run(null, resident.Id);
                         return;
                     }
                     confirm = true;
@@ -142,9 +142,9 @@ namespace Kokoro.VoiceStudio
                 };
                 action.Add(button);
             }
-            else if (omni && !ready && !status.Loaded && !loading)
+            else if (loadable && !ready && !status.Loaded && !loading)
             {
-                action.Add(new Button(() => run(null)) { text = failed ? "Retry" : "Load", tooltip = "Load installed OmniVoice. VoiceStudio may repair missing weights." });
+                action.Add(new Button(() => run(id, null)) { text = failed ? "Retry" : "Load", tooltip = "Load this installed model. The provider may repair missing weights." });
             }
         }
     }

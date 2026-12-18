@@ -1,0 +1,16 @@
+{
+  "name": "Kokoro.VoiceGeneration.Tests.Editor",
+  "rootNamespace": "Kokoro.VoiceGeneration.Tests",
+  "references": [
+    "Kokoro.VoiceGeneration.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

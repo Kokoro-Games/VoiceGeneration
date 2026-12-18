@@ -4,16 +4,16 @@ using System.Threading;
 using UnityEditor;
 using UnityEngine.UIElements;
 
-namespace Kokoro.VoiceStudio
+namespace Kokoro.VoiceGeneration
 {
     sealed class VoiceSettingsProvider : SettingsProvider
     {
-        readonly VoiceServerRegistry registry = VoiceStudio.Servers;
+        readonly VoiceServerRegistry registry = VoiceGeneration.Servers;
         VisualElement panel;
         ModelPanel models;
         CancellationTokenSource pending;
 
-        VoiceSettingsProvider() : base("Project/Kokoro/VoiceStudio", SettingsScope.Project)
+        VoiceSettingsProvider() : base("Project/Kokoro/Voice Generation", SettingsScope.Project)
         {
         }
 
@@ -25,20 +25,13 @@ namespace Kokoro.VoiceStudio
             panel = new VisualElement();
             panel.AddToClassList("voice-settings");
             var scroll = new ScrollView();
-            scroll.AddToClassList("voice-settings-scroll");
-            VisualElementUtilities.LoadAndSetStyleSheet(scroll, "KokoroMonoBehaviourEditor_USS");
-            var path = AssetDatabase.GUIDToAssetPath("9982eb537f5c408c92d7bd049c136024");
-            var sheet = AssetDatabase.LoadAssetAtPath<StyleSheet>(path);
-            if (sheet != null)
-            {
-                scroll.styleSheets.Add(sheet);
-            }
+            VoiceGenerationUI.AddStyles(scroll, VoiceGenerationUI.Common, VoiceGenerationUI.Settings);
             rootElement.Add(scroll);
-            InspectorUtilities.CreateSection("Server connections", true, scroll).Add(panel);
-            var section = InspectorUtilities.CreateSection("GPU and loaded models", true, scroll);
-            models = new ModelPanel(registry, section);
+            VoiceGenerationUI.CreateSection("Server connections", true, scroll).Add(panel);
+            var section = VoiceGenerationUI.CreateSection("GPU and loaded models", true, scroll);
+            models = new ModelPanel(section, () => VoiceGeneration.Providers.Get(VoiceStudioProvider.ProviderId));
             section.Add(models);
-            DrawDefaults(InspectorUtilities.CreateSection("Shared project defaults", true, scroll));
+            DrawDefaults(VoiceGenerationUI.CreateSection("Shared project defaults", true, scroll));
             registry.Changed += Refresh;
             AssemblyReloadEvents.beforeAssemblyReload += Cancel;
             EditorApplication.quitting += Cancel;
@@ -63,7 +56,7 @@ namespace Kokoro.VoiceStudio
             }
             catch (Exception)
             {
-                root.Add(new HelpBox("Check ProjectSettings/Kokoro.VoiceStudio.json for read or JSON errors.", HelpBoxMessageType.Error));
+                root.Add(new HelpBox("Check ProjectSettings/Kokoro.VoiceGeneration.json for read or JSON errors.", HelpBoxMessageType.Error));
                 return;
             }
             var group = new VisualElement();
@@ -72,26 +65,18 @@ namespace Kokoro.VoiceStudio
             var path = new TextField("Output folder") { value = defaults.OutputFolder };
             path.labelElement.tooltip = "Folder under Assets/ where generated audio will be saved.";
             var engine = new TextField("Preferred engine ID") { value = defaults.DefaultEngine };
-            engine.labelElement.tooltip = "Preferred synthesis engine ID, such as omnivoice. Leave blank for no preference.";
+            engine.labelElement.tooltip = "Preferred synthesis engine ID. Leave blank for no preference.";
             var language = new TextField("Preferred language") { value = defaults.DefaultLanguage };
             language.labelElement.tooltip = "Preferred speech language. Leave blank for no preference.";
-            var cache = new Toggle("Cache enabled") { value = defaults.CacheEnabled };
-            cache.labelElement.tooltip = "Allow reuse of previously generated audio for matching requests.";
-            var count = new IntegerField("Concurrency") { value = defaults.Concurrency };
-            count.labelElement.tooltip = "Maximum number of simultaneous generation requests. Use 1 to process them one at a time.";
             group.Add(path);
             group.Add(engine);
             group.Add(language);
-            group.Add(cache);
-            group.Add(count);
             var message = new Label();
             group.Add(new Button(() =>
             {
                 defaults.OutputFolder = path.value;
                 defaults.DefaultEngine = engine.value;
                 defaults.DefaultLanguage = language.value;
-                defaults.CacheEnabled = cache.value;
-                defaults.Concurrency = count.value;
                 try
                 {
                     defaults.Save();

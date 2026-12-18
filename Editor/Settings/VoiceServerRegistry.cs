@@ -7,34 +7,20 @@ using Newtonsoft.Json;
 using UnityEditor;
 using UnityEngine;
 
-namespace Kokoro.VoiceStudio
+namespace Kokoro.VoiceGeneration
 {
-    public static class VoiceStudio
-    {
-        public static VoiceAssetService Assets { get; } = new VoiceAssetService();
-        public static VoicePreviewService Preview { get; } = new VoicePreviewService();
-
-        public static async Task<AudioClip> GenerateAudioClipAsync(VoiceGenerationRequest request, string assetPath, CancellationToken token = default)
-        {
-            Assets.CheckNewPath(assetPath);
-            var result = await GenerateAsync(request, token);
-            return await Assets.SaveAsync(result, assetPath, token);
-        }
-
-        public static VoiceServerRegistry Servers { get; } = new VoiceServerRegistry();
-        public static VoiceStudioClient CreateClient(string serverId = null) => Servers.CreateClient(serverId);
-        public static Task<VoiceGenerationResult> GenerateAsync(VoiceGenerationRequest request, CancellationToken token = default) =>
-            CreateClient().GenerateAsync(request, token);
-    }
-
     // Access the registry on Unity's editor thread. Clients can be used independently.
+    /// <summary>Editor-thread registry of connections for this project and user.</summary>
     public sealed class VoiceServerRegistry
     {
-        readonly string key = "Kokoro.VoiceStudio.v1." + Hash128.Compute(Application.dataPath);
+        readonly string key = "Kokoro.VoiceGeneration.v1." + Hash128.Compute(Application.dataPath);
         readonly Dictionary<string, string> tokens = new Dictionary<string, string>();
         readonly List<VoiceServer> servers;
+        /// <summary>Read-only view of saved connections.</summary>
         public IReadOnlyList<VoiceServer> All => servers.AsReadOnly();
+        /// <summary>Connection used by default for new clients.</summary>
         public VoiceServer Active { get; private set; }
+        /// <summary>Raised after connection changes are persisted.</summary>
         public event Action Changed;
 
         internal VoiceServerRegistry()
@@ -59,6 +45,7 @@ namespace Kokoro.VoiceStudio
         VoiceServer Find(string id) => servers.FirstOrDefault(x => x.Id == id)
             ?? throw new ArgumentException("Unknown VoiceStudio server.");
 
+        /// <summary>Add or update a connection. A null token keeps the in-memory credential unless the URL changes.</summary>
         public void Save(VoiceServer server, string bearer = null)
         {
             {
@@ -96,12 +83,14 @@ namespace Kokoro.VoiceStudio
             Persist();
         }
 
+        /// <summary>Choose the default connection for future clients.</summary>
         public void SetActive(string id)
         {
             Active = Find(id);
             Persist();
         }
 
+        /// <summary>Remove a connection and its token. At least one connection must remain.</summary>
         public void Remove(string id)
         {
             {
@@ -119,6 +108,7 @@ namespace Kokoro.VoiceStudio
             Persist();
         }
 
+        /// <summary>Create a client for a saved ID or the current selection without changing it.</summary>
         public VoiceStudioClient CreateClient(string id = null)
         {
             var server = id == null ? Active : Find(id);
@@ -126,6 +116,7 @@ namespace Kokoro.VoiceStudio
             return new VoiceStudioClient(server, token);
         }
 
+        /// <summary>Check a saved connection without making it active.</summary>
         public Task<VoiceHealth> TestConnectionAsync(string id, CancellationToken token = default) =>
             CreateClient(id).CheckHealthAsync(token);
 

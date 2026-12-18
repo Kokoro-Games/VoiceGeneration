@@ -4,15 +4,19 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 
-namespace Kokoro.VoiceStudio
+namespace Kokoro.VoiceGeneration
 {
     /// <summary>Decoded interleaved WAV samples for editor preview and waveform rendering.</summary>
     public sealed class VoiceAudio
     {
         readonly float[] samples;
+        /// <summary>Sample frames per second.</summary>
         public int SampleRate { get; }
+        /// <summary>Number of interleaved channels.</summary>
         public int Channels { get; }
+        /// <summary>Number of sample frames across the recording.</summary>
         public int Frames => samples.Length / Channels;
+        /// <summary>Playback length in seconds.</summary>
         public double Duration => (double)Frames / SampleRate;
 
         VoiceAudio(float[] samples, int rate, int channels)
@@ -22,6 +26,7 @@ namespace Kokoro.VoiceStudio
             Channels = channels;
         }
 
+        /// <summary>Decode a complete WAV on a worker thread, observing cancellation.</summary>
         public static Task<VoiceAudio> DecodeAsync(byte[] wav, CancellationToken token = default) =>
             Task.Run(() => Decode(wav, token), token);
 
@@ -46,7 +51,7 @@ namespace Kokoro.VoiceStudio
                 };
                 if (float.IsNaN(value) || float.IsInfinity(value))
                 {
-                    throw new VoiceStudioException("The WAV contains invalid audio samples.");
+                    throw new VoiceGenerationException("The WAV contains invalid audio samples.", code: VoiceGenerationErrorCode.InvalidAudio);
                 }
                 samples[i] = Math.Clamp(value, -1f, 1f);
             }
@@ -114,14 +119,14 @@ namespace Kokoro.VoiceStudio
                     throw new ArgumentOutOfRangeException(nameof(volume));
                 }
             }//Validation
-            var clip = AudioClip.Create("VoiceStudio preview", Frames, Channels, SampleRate, false);
+            var clip = AudioClip.Create("Voice Generation preview", Frames, Channels, SampleRate, false);
             try
             {
                 clip.hideFlags = HideFlags.HideAndDontSave;
                 var data = volume == 1f ? samples : Array.ConvertAll(samples, x => x * volume);
                 if (!clip.SetData(data, 0))
                 {
-                    throw new VoiceStudioException("Unity could not load the preview samples.");
+                    throw new VoiceGenerationException("Unity could not load the preview samples.", code: VoiceGenerationErrorCode.InvalidAudio);
                 }
                 return clip;
             }

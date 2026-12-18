@@ -1,7 +1,7 @@
 {
-  "name": "com.kokoro.voicestudio",
-  "displayName": "Kokoro VoiceStudio",
-  "description": "Editor tools and public APIs for local and remote VoiceStudio servers.",
+  "name": "com.kokoro.voicegeneration",
+  "displayName": "Kokoro Voice Generation",
+  "description": "Provider-independent Unity Editor speech generation with a built-in VoiceStudio integration.",
   "author": "kokoro (http://kokorogames.net)",
   "version": "0.1.0",
   "unity": "6000.0",
@@ -11,17 +11,15 @@
     "VoiceStudio"
   ],
   "dependencies": {
-    "com.kokoro.kokorobase": "0.0.87",
-    "com.kokoro.scriptableobject": "1.6.60",
     "com.unity.nuget.newtonsoft-json": "3.2.2"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hkokoro/VoiceStudio.git"
+    "url": "git+https://github.com/Kokoro-Games/VoiceGeneration.git"
   },
-  "license": "ISC",
+  "license": "0BSD",
   "bugs": {
-    "url": "https://github.com/hkokoro/VoiceStudio/issues"
+    "url": "https://github.com/Kokoro-Games/VoiceGeneration/issues"
   },
-  "homepage": "https://github.com/hkokoro/VoiceStudio#readme"
+  "homepage": "https://github.com/Kokoro-Games/VoiceGeneration#readme"
 }

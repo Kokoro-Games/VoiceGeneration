@@ -1,0 +1,8 @@
+{
+  "name": "Kokoro.VoiceGeneration.Editor",
+  "rootNamespace": "Kokoro.VoiceGeneration",
+  "references": [],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

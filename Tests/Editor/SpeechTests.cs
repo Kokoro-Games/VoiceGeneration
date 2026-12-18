@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
 
-namespace Kokoro.VoiceStudio.Tests
+namespace Kokoro.VoiceGeneration.Tests
 {
     public sealed class SpeechTests
     {
@@ -158,8 +158,9 @@ namespace Kokoro.VoiceStudio.Tests
                 await client.GenerateAsync(new VoiceGenerationRequest { Endpoint = endpoint, Text = "سلام", Engine = "omnivoice" });
                 Assert.Fail();
             }
-            catch (VoiceStudioException e)
+            catch (VoiceGenerationException e)
             {
+                Assert.AreEqual(VoiceGenerationErrorCode.ModelNotInstalled, e.ErrorCode);
                 StringAssert.Contains("No complete", e.Message);
                 Assert.AreEqual("/api/models", handler.Path);
             }
@@ -174,8 +175,9 @@ namespace Kokoro.VoiceStudio.Tests
                 WaveData.Inspect(handler.Bytes);
                 Assert.Fail();
             }
-            catch (VoiceStudioException error)
+            catch (VoiceGenerationException error)
             {
+                Assert.AreEqual(VoiceGenerationErrorCode.InvalidAudio, error.ErrorCode);
                 StringAssert.Contains("WAV", error.Message);
             }
         }
@@ -190,8 +192,10 @@ namespace Kokoro.VoiceStudio.Tests
                 await client.GenerateAsync(new VoiceGenerationRequest { Text = "Hi", Engine = "omnivoice" });
                 Assert.Fail();
             }
-            catch (VoiceStudioException error)
+            catch (VoiceGenerationException error)
             {
+                Assert.AreEqual(VoiceGenerationErrorCode.LicenseRequired, error.ErrorCode);
+                Assert.AreEqual(HttpStatusCode.Forbidden, error.StatusCode);
                 StringAssert.Contains("license", error.Message);
             }
         }

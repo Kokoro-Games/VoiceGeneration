@@ -4,8 +4,9 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using UnityEngine;
 
-namespace Kokoro.VoiceStudio.Tests
+namespace Kokoro.VoiceGeneration.Tests
 {
     public sealed class ModelTests
     {
@@ -48,6 +49,9 @@ namespace Kokoro.VoiceStudio.Tests
                     case "GET /system/info":
                         json = Mismatch ? @"{""model_checkpoint"":""other""}" : @"{""model_checkpoint"":""k2-fsa/OmniVoice""}";
                         break;
+                    case "POST /generate":
+                        var wav = Convert.FromBase64String("UklGRiYAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQIAAAAAAA==");
+                        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(wav) });
                     case "POST /setup/warmup":
                         Posts++;
                         Ready = true;
@@ -61,6 +65,103 @@ namespace Kokoro.VoiceStudio.Tests
                         throw new AssertionException("Unexpected route " + request.RequestUri.AbsolutePath);
                 }
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json) });
+            }
+        }
+
+        sealed class StageRecorder : IProgress<VoiceGenerationProgress>
+        {
+            internal readonly System.Collections.Generic.List<VoiceGenerationStage> Stages = new();
+            internal CancellationTokenSource CancelBeforeSubmission;
+
+            public void Report(VoiceGenerationProgress value)
+            {
+                Stages.Add(value.Stage);
+                if (value.Stage == VoiceGenerationStage.Generating)
+                {
+                    CancelBeforeSubmission?.Cancel();
+                }
+            }
+        }
+
+        [Test]
+        public async Task ProgressStopsOnCancellationBeforeSubmission()
+        {
+            using var http = new HttpClient(new Server { Installed = true, Ready = true });
+            var client = new VoiceStudioClient(new VoiceServer("Test", new Uri("https://example.org")), transport: http);
+            var request = new VoiceGenerationRequest { Text = "Hello", Engine = "omnivoice" };
+            var progress = new StageRecorder();
+            await client.GenerateAsync(request, progress);
+            CollectionAssert.AreEqual(new[]
+            {
+                VoiceGenerationStage.Validating,
+                VoiceGenerationStage.LoadingModel,
+                VoiceGenerationStage.Generating,
+                VoiceGenerationStage.ProcessingAudio,
+                VoiceGenerationStage.Completed
+            }, progress.Stages);
+
+            using var cancellation = new CancellationTokenSource();
+            progress.Stages.Clear();
+            progress.CancelBeforeSubmission = cancellation;
+            try
+            {
+                await client.GenerateAsync(request, progress, cancellation.Token);
+                Assert.Fail("Expected cancellation.");
+            }
+            catch (OperationCanceledException)
+            {
+                Assert.AreEqual(VoiceGenerationStage.Generating, progress.Stages[progress.Stages.Count - 1]);
+            }
+        }
+
+        [Test]
+        public void PublicApiValidatesLocally()
+        {
+            var server = new VoiceServer("Test", new Uri("https://example.org"));
+            var request = new VoiceGenerationRequest { Text = "Hello", ServerId = server.Id };
+            Assert.IsTrue(VoiceGeneration.Validate(request, server).IsValid);
+            request.ServerId = "other";
+            Assert.AreEqual(VoiceGenerationErrorCode.ServerMismatch, VoiceGeneration.Validate(request, server).ErrorCode);
+            Assert.IsFalse(VoiceGeneration.Validate(request, server).IsValid);
+            request.ServerId = server.Id;
+            request.ReferenceWav = new byte[5];
+            Assert.IsFalse(VoiceGeneration.Validate(request, server).IsValid);
+            request.ReferenceWav = null;
+            request.Endpoint = SpeechEndpoint.OpenAICompatible;
+            request.WavBits = 24;
+            Assert.IsFalse(VoiceGeneration.Validate(request, server).IsValid);
+            request.WavBits = null;
+            request.Engine = "unsupported";
+            Assert.IsFalse(VoiceGeneration.Validate(request, server).IsValid);
+        }
+
+        [Test]
+        public async Task PublicApiProfileAndTransientClip()
+        {
+            var active = VoiceGeneration.Servers.Active;
+            using var http = new HttpClient(new Server { Installed = true, Ready = true });
+            var client = new VoiceStudioClient(new VoiceServer("Test", new Uri("https://example.org")), transport: http);
+            var profile = ScriptableObject.CreateInstance<VoiceProfileSO>();
+            var preset = ScriptableObject.CreateInstance<VoiceGenerationPresetSO>();
+            AudioClip clip = null;
+            try
+            {
+                profile.Capture(new VoiceGenerationRequest { Language = "fr", ServerId = client.Server.Id, ProfileId = "voice" }, null);
+                preset.Capture(new VoiceGenerationRequest { Speed = 1.25f });
+                var request = VoiceGeneration.CreateRequest("Bonjour", profile, preset);
+                Assert.AreEqual("fr", request.Language);
+                Assert.AreEqual(1.25f, request.Speed);
+                Assert.AreEqual(client.Server.Id, (await client.GenerateAsync("Bonjour", profile, preset)).ServerId);
+                clip = await client.GenerateClipAsync(request);
+                Assert.AreEqual(16000, clip.frequency);
+                Assert.IsFalse(UnityEditor.AssetDatabase.Contains(clip));
+                Assert.AreSame(active, VoiceGeneration.Servers.Active);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(clip);
+                UnityEngine.Object.DestroyImmediate(profile);
+                UnityEngine.Object.DestroyImmediate(preset);
             }
         }
 
@@ -80,7 +181,7 @@ namespace Kokoro.VoiceStudio.Tests
                     await client.LoadModelAsync(repo);
                     Assert.Fail();
                 }
-                catch (VoiceStudioException)
+                catch (VoiceGenerationException)
                 {
                     Assert.AreEqual(0, server.Posts);
                 }
@@ -118,7 +219,7 @@ namespace Kokoro.VoiceStudio.Tests
                     await client.UnloadModelAsync(id);
                     Assert.Fail();
                 }
-                catch (VoiceStudioException)
+                catch (VoiceGenerationException)
                 {
                     Assert.AreEqual(0, server.Posts);
                 }

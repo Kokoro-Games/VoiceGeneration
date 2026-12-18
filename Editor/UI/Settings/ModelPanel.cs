@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Threading;
 using UnityEngine.UIElements;
 
-namespace Kokoro.VoiceStudio
+namespace Kokoro.VoiceGeneration
 {
     sealed class ModelPanel : VisualElement
     {
-        readonly VoiceServerRegistry registry;
+        readonly Func<IVoiceGenerationProvider> getProvider;
         readonly Foldout section;
         readonly GpuMonitorElement gpu;
         readonly ModelListElement list;
@@ -21,10 +21,13 @@ namespace Kokoro.VoiceStudio
         IReadOnlyList<InstalledVoiceModel> installed;
         CancellationTokenSource current;
         bool loading;
+        bool workspaceVisible = true;
+        bool reachable;
+        internal event Action ConnectionConfirmed;
 
-        internal ModelPanel(VoiceServerRegistry registry, Foldout section)
+        internal ModelPanel(Foldout section, Func<IVoiceGenerationProvider> getProvider)
         {
-            this.registry = registry;
+            this.getProvider = getProvider;
             this.section = section;
             AddToClassList("voice-settings");
             AddToClassList("vs-monitor");
@@ -41,7 +44,7 @@ namespace Kokoro.VoiceStudio
             controls.Add(interval);
             Add(controls);
             Add(warning);
-            list = new ModelListElement(id => Read(false, true, id));
+            list = new ModelListElement((repository, id) => Read(false, repository, id));
             Add(list);
             poll = schedule.Execute(() => Read(false));
             poll.Pause();
@@ -74,6 +77,25 @@ namespace Kokoro.VoiceStudio
             RegisterCallback<DetachFromPanelEvent>(_ => Stop());
         }
 
+        internal void SetWorkspaceVisible(bool visible)
+        {
+            {
+                if (workspaceVisible == visible)
+                {
+                    return;
+                }
+            }//Validation
+            workspaceVisible = visible;
+            if (visible)
+            {
+                Refresh();
+            }
+            else
+            {
+                Stop();
+            }
+        }
+
         internal void Stop()
         {
             poll.Pause();
@@ -89,9 +111,10 @@ namespace Kokoro.VoiceStudio
             list.AddToClassList("vs-hidden");
             progress.AddToClassList("vs-hidden");
             warning.AddToClassList("vs-hidden");
-            gpu.Display(null, registry.Active.Name);
+            var provider = getProvider();
+            gpu.Display(null, (provider as IVoiceServerProvider)?.Server.Name ?? provider.DisplayName);
             gpu.Status("Connecting");
-            if (section.value)
+            if (workspaceVisible && section.value)
             {
                 Read(true);
             }
@@ -100,7 +123,7 @@ namespace Kokoro.VoiceStudio
         void ScheduleNext()
         {
             poll.Pause();
-            if (section.value && current == null && (automatic.value || loading))
+            if (workspaceVisible && section.value && current == null && (automatic.value || loading))
             {
                 poll.ExecuteLater(loading ? 2000 : seconds[interval.index] * 1000);
             }
@@ -117,10 +140,10 @@ namespace Kokoro.VoiceStudio
             progress.title = status.Progress.HasValue ? $"Loading · {status.Progress:0}%" : "Loading…";
         }
 
-        async void Read(bool catalog, bool action = false, string release = null)
+        async void Read(bool catalog, string repository = null, string release = null)
         {
             {
-                if (current != null || !section.value)
+                if (!workspaceVisible || current != null || !section.value)
                 {
                     return;
                 }
@@ -129,12 +152,15 @@ namespace Kokoro.VoiceStudio
             using var operation = CancellationTokenSource.CreateLinkedTokenSource(SpeechLifetime.Token);
             current = operation;
             var token = operation.Token;
-            var client = registry.CreateClient();
+            var provider = getProvider();
+            var client = provider as IVoiceModelService;
+            var monitoring = provider as IVoiceMonitoringProvider;
+            var name = (provider as IVoiceServerProvider)?.Server.Name ?? provider.DisplayName;
             refresh.SetEnabled(false);
             bool available = false;
             try
             {
-                if (action)
+                if (client != null && (repository != null || release != null))
                 {
                     list.SetEnabled(false);
                     gpu.Status(release == null ? "Loading" : "Unloading", busy: true);
@@ -147,7 +173,7 @@ namespace Kokoro.VoiceStudio
                                 ShowProgress(value);
                             }
                         });
-                        await client.LoadModelAsync(VoiceStudioClient.OmniVoiceRepository, monitor, token);
+                        await client.LoadModelAsync(repository, monitor, token);
                     }
                     else
                     {
@@ -155,18 +181,29 @@ namespace Kokoro.VoiceStudio
                     }
                 }
 
-                var hardware = await client.GetGpuInfoAsync(token);
+                var hardware = monitoring == null ? null : await monitoring.GetGpuInfoAsync(token);
+                token.ThrowIfCancellationRequested();
+                gpu.Display(hardware, name);
+                if (monitoring != null && (catalog || !reachable))
+                {
+                    reachable = true;
+                    ConnectionConfirmed?.Invoke();
+                }
+                if (client == null)
+                {
+                    gpu.Status(monitoring == null ? "Unavailable" : "Ready");
+                    return;
+                }
                 var status = await client.GetModelStatusAsync(token);
                 var loaded = await client.GetLoadedModelsAsync(token);
                 var models = catalog || installed == null ? await client.GetInstalledModelsAsync(token) : installed;
                 token.ThrowIfCancellationRequested();
                 installed = models;
-                gpu.Display(hardware, client.Server.Name);
                 ShowProgress(status);
                 list.Display(models, loaded, status);
                 list.RemoveFromClassList("vs-hidden");
                 available = !loading;
-                warning.text = "Speech model failed to load. Check VoiceStudio for details.";
+                warning.text = "Speech model failed to load. Check the provider for details.";
                 warning.EnableInClassList("vs-hidden", string.IsNullOrEmpty(status.Error));
             }
             catch (Exception e)
@@ -176,6 +213,7 @@ namespace Kokoro.VoiceStudio
                     return;
                 }
                 loading = false;
+                reachable = false;
                 gpu.Status("Unavailable", failed: true);
                 progress.AddToClassList("vs-hidden");
                 warning.text = e.Message;
