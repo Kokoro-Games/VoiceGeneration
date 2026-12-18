@@ -1,0 +1,94 @@
+.vs-monitor .vs-line {
+    flex-direction: row;
+    align-items: center;
+    min-height: 22px;
+}
+
+.vs-monitor .vs-title, .vs-model .vs-name {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+.vs-monitor Label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vs-monitor .vs-title, .vs-model.vs-header {
+    -unity-font-style: bold;
+}
+
+.vs-monitor .vs-state {
+    margin-right: 8px;
+}
+
+.vs-monitor .vs-metric {
+    width: 80px;
+}
+
+.vs-monitor .vs-line > ProgressBar {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+.vs-monitor .vs-low .unity-progress-bar__progress { background-color: #397653; }
+.vs-monitor .vs-medium .unity-progress-bar__progress { background-color: #a16a29; }
+.vs-monitor .vs-high .unity-progress-bar__progress { background-color: #ac4844; }
+.vs-monitor .vs-ready { color: #71c88b; }
+.vs-monitor .vs-busy { color: #78baff; }
+.vs-monitor .vs-error { color: #ff9085; }
+.unity-theme-env-variables--light .vs-monitor .vs-ready { color: #21613a; }
+.unity-theme-env-variables--light .vs-monitor .vs-busy { color: #145589; }
+.unity-theme-env-variables--light .vs-monitor .vs-error { color: #922e28; }
+
+.vs-controls {
+    justify-content: flex-end;
+}
+
+.vs-controls DropdownField { width: 64px; }
+.vs-filter { width: 115px; }
+.vs-list-top { margin-top: 6px; margin-bottom: 3px; }
+.vs-model { padding-left: 3px; padding-right: 3px; }
+.vs-model.vs-header { background-color: rgba(0, 0, 0, 0.17); }
+.vs-model.vs-stripe { background-color: rgba(0, 0, 0, 0.07); }
+.vs-model:hover { background-color: rgba(128, 128, 128, 0.14); }
+.vs-model .vs-type { width: 90px; }
+.vs-model .vs-status { width: 80px; }
+.vs-model .vs-device { width: 72px; }
+.vs-model .vs-memory { width: 80px; -unity-text-align: middle-right; }
+.vs-model .vs-action { width: 78px; margin-left: 4px; margin-right: 0; -unity-text-align: middle-center; }
+.vs-compact .vs-model .vs-device, .vs-compact .vs-model .vs-type,
+.vs-narrow .vs-model .vs-memory, .vs-monitor .vs-hidden { display: none; }
+
+.voice-settings-scroll .foldoutContainer > Foldout {
+    margin-left: 0;
+}
+
+.voice-settings .unity-base-field > .unity-base-field__label {
+    width: 164px;
+    min-width: 164px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin-right: 8px;
+    -unity-text-align: middle-left;
+}
+
+.voice-settings {
+    padding-top: 8px;
+    align-self: stretch;
+}
+
+.voice-actions {
+    flex-direction: row;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.voice-status {
+    margin-top: 8px;
+    white-space: normal;
+}

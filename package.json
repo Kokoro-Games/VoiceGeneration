@@ -1,21 +1,19 @@
 {
   "name": "com.kokoro.voicestudio",
   "displayName": "Kokoro VoiceStudio",
-  "description": "Kokoro VoiceStudio description",
+  "description": "Editor tools and public APIs for local and remote VoiceStudio servers.",
   "author": "kokoro (http://kokorogames.net)",
-  "version": "0.0.0",
-  "unity": "2022.3",
+  "version": "0.1.0",
+  "unity": "6000.0",
   "keywords": [
     "package",
     "unity",
     "VoiceStudio"
   ],
-  "dependencies": {},
-  "enableLockFile": true,
-  "resolutionStrategy": "highest",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+  "dependencies": {
+    "com.kokoro.kokorobase": "0.0.87",
+    "com.kokoro.scriptableobject": "1.6.60",
+    "com.unity.nuget.newtonsoft-json": "3.2.2"
   },
   "repository": {
     "type": "git",
@@ -25,6 +23,5 @@
   "bugs": {
     "url": "https://github.com/hkokoro/VoiceStudio/issues"
   },
-  "homepage": "https://github.com/hkokoro/VoiceStudio#readme",
-  "devDependencies": {}
+  "homepage": "https://github.com/hkokoro/VoiceStudio#readme"
 }

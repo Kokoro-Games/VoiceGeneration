@@ -1,8 +1,8 @@
 {
-  "name": "kokoro.VoiceStudio.Tests.Editor",
-  "rootNamespace": "kokoro.VoiceStudio.Tests.Editor",
+  "name": "Kokoro.VoiceStudio.Tests.Editor",
+  "rootNamespace": "Kokoro.VoiceStudio.Tests",
   "references": [
-    "kokoro.VoiceStudio"
+    "Kokoro.VoiceStudio.Editor"
   ],
   "includePlatforms": [
     "Editor"

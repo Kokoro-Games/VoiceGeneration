@@ -1,8 +1,9 @@
 {
-  "name": "kokoro.VoiceStudio.Editor",
-  "rootNamespace": "kokoro.VoiceStudio.Editor",
+  "name": "Kokoro.VoiceStudio.Editor",
+  "rootNamespace": "Kokoro.VoiceStudio",
   "references": [
-    "kokoro.VoiceStudio"
+    "Kokoro.KokoroBase.Editor",
+    "kokoro.ScriptableObject"
   ],
   "includePlatforms": [
     "Editor"
