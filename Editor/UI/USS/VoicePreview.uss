@@ -1,0 +1,15 @@
+.voice-waveform {
+    height: 72px;
+    margin: 4px 3px;
+    background-color: rgba(0, 0, 0, 0.22);
+    color: #5799c7;
+}
+
+.voice-transport {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.voice-transport Button { min-width: 62px; }
+.voice-transport Slider { min-width: 80px; flex-grow: 1; }

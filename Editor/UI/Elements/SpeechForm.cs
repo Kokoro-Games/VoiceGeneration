@@ -1,0 +1,294 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using UnityEditor;
+using UnityEditor.UIElements;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Kokoro.VoiceStudio
+{
+    internal sealed class SpeechForm : VisualElement
+    {
+        const string Default = "Default";
+        const string Profile = "Server profile";
+        const string Reference = "Reference audio";
+        const string Design = "Voice design";
+        readonly DropdownField source = new DropdownField("Voice source");
+        readonly DropdownField profiles = new DropdownField("Profile");
+        readonly TextField language = new TextField("Language");
+        readonly DropdownField languages = new DropdownField();
+        readonly VisualElement reference = new VisualElement();
+        readonly ObjectField clip = new ObjectField("AudioClip") { objectType = typeof(AudioClip), allowSceneObjects = false };
+        readonly TextField transcript = new TextField("Transcript") { multiline = true };
+        readonly Label filename = new Label();
+        readonly TextField instructions = new TextField("Voice tags");
+        readonly DropdownField tags = new DropdownField();
+        readonly Slider speed = new Slider("Speed", 0.5f, 2f) { value = 1, showInputField = true };
+        readonly IntegerField seed = new IntegerField("Seed") { value = -1 };
+        readonly FloatField duration = new FloatField("Duration (s)");
+        readonly IntegerField steps = new IntegerField("Steps");
+        readonly FloatField guidance = new FloatField("Guidance") { value = 2 };
+        readonly Toggle denoise = new Toggle("Denoise") { value = true };
+        readonly IntegerField gap = new IntegerField("Paragraph gap (ms)");
+        readonly DropdownField bits = new DropdownField("WAV bit depth", new List<string> { "16", "24", "32" }, 0);
+        readonly HelpBox notice = new HelpBox("", HelpBoxMessageType.Warning);
+        readonly Dictionary<string, string> ids = new Dictionary<string, string>();
+        List<string> names = new List<string>();
+        string external;
+        string origin;
+        string serverName;
+        bool remote;
+        double? limit;
+        internal readonly TextField Speech = new TextField { multiline = true, name = "speech-text" };
+        internal event Action Changed;
+
+        internal SpeechForm(string initialLanguage)
+        {
+            var voice = InspectorUtilities.CreateSection("Voice", true, this);
+            var row = Row();
+            language.value = initialLanguage ?? "";
+            language.textEdition.placeholder = "Auto";
+            language.AddToClassList("speech-grow");
+            Field(row, language, "Type a language name to filter the list. Leave blank for automatic detection.");
+            languages.tooltip = "Choose a language from the filtered server list.";
+            languages.AddToClassList("speech-picker");
+            row.Add(languages);
+            voice.Add(row);
+            language.RegisterValueChangedCallback(_ => FilterLanguages());
+            languages.RegisterValueChangedCallback(e =>
+            {
+                language.value = e.newValue == "Auto" ? "" : e.newValue;
+                FilterLanguages();
+            });
+            Field(voice, source, "Use the default voice, a saved profile, a reference recording or voice design tags.");
+            Field(voice, profiles, "Saved voice on the selected server.");
+            Field(voice, instructions, "Comma-separated OmniVoice tags, for example female, young adult, low pitch.");
+            instructions.textEdition.placeholder = "female, young adult, low pitch";
+            var files = Row();
+            Field(reference, clip, "Drop a readable AudioClip here or browse for a WAV file.");
+            files.AddToClassList("speech-files");
+            files.Add(new Button(Browse) { text = "Browse WAV…", tooltip = "Choose a WAV outside the project." });
+            files.Add(new Button(() => SetFile(null)) { text = "Clear", tooltip = "Remove the reference recording." });
+            reference.Add(files);
+            filename.AddToClassList("speech-note");
+            reference.Add(filename);
+            SetFile(null);
+            Field(reference, transcript, "Optional transcript of the original recording.");
+            clip.RegisterValueChangedCallback(_ => SetFile(null, false));
+            voice.Add(reference);
+            Field(voice, speed, "Speech rate. 1 is normal speed. A target duration overrides speed.");
+            voice.Add(notice);
+            source.RegisterValueChangedCallback(_ => ShowMode());
+
+            var text = InspectorUtilities.CreateSection("Speech", true, this);
+            Speech.AddToClassList("speech-input");
+            Speech.tooltip = "Text sent to the selected VoiceStudio server when you generate.";
+            Speech.textEdition.placeholder = "Enter text to generate speech…";
+            text.Add(Speech);
+            tags.tooltip = "Insert an engine-supported expression at the cursor.";
+            tags.AddToClassList("speech-tags");
+            tags.RegisterValueChangedCallback(e =>
+            {
+                int start = Mathf.Clamp(Math.Min(Speech.cursorIndex, Speech.selectIndex), 0, Speech.value.Length);
+                int end = Mathf.Clamp(Math.Max(Speech.cursorIndex, Speech.selectIndex), start, Speech.value.Length);
+                string insert = e.newValue + " ";
+                Speech.value = Speech.value.Remove(start, end - start).Insert(start, insert);
+                tags.SetValueWithoutNotify("Insert expression…");
+                Speech.Focus();
+                Speech.SelectRange(start + insert.Length, start + insert.Length);
+            });
+            text.Add(tags);
+
+            var advanced = InspectorUtilities.CreateSection("Advanced settings", false, this);
+            Field(advanced, seed, "Use -1 for the server default, or a fixed non-negative seed for repeatable takes.");
+            Field(advanced, duration, "Set a target duration in seconds. Zero uses the speed setting.");
+            duration.RegisterValueChangedCallback(e => speed.SetEnabled(e.newValue == 0));
+            Field(advanced, steps, "Number of synthesis steps. Zero uses the server default.");
+            Field(advanced, guidance, "Guidance scale for OmniVoice synthesis.");
+            Field(advanced, gap, "Pause between paragraphs, from 0 to 5000 milliseconds.");
+            Field(advanced, denoise, "Apply server denoising.");
+            Field(advanced, bits, "Bit depth requested for the output WAV.");
+            RegisterCallback<ChangeEvent<string>>(_ => Changed?.Invoke());
+            RegisterCallback<ChangeEvent<int>>(_ => Changed?.Invoke());
+            RegisterCallback<ChangeEvent<float>>(_ => Changed?.Invoke());
+            source.SetValueWithoutNotify(Default);
+            ShowMode();
+            FilterLanguages();
+        }
+
+        static VisualElement Row()
+        {
+            var row = new VisualElement();
+            row.AddToClassList("speech-row");
+            return row;
+        }
+
+        static void Field<T>(VisualElement parent, BaseField<T> field, string hint)
+        {
+            field.labelElement.tooltip = hint;
+            field.tooltip = hint;
+            field.AddToClassList("speech-field");
+            parent.Add(field);
+        }
+
+        void Browse()
+        {
+            string file = EditorUtility.OpenFilePanel("Reference WAV", "", "wav");
+            if (!string.IsNullOrEmpty(file))
+            {
+                SetFile(file);
+            }
+        }
+
+        void SetFile(string file, bool clearClip = true)
+        {
+            if (clearClip)
+            {
+                clip.SetValueWithoutNotify(null);
+            }
+            external = file;
+            filename.text = Path.GetFileName(file) ?? "";
+            filename.tooltip = file ?? "";
+            filename.EnableInClassList("speech-hidden", file == null);
+            Changed?.Invoke();
+        }
+
+        void FilterLanguages()
+        {
+            string query = language.value.Trim();
+            var matches = names.Where(x => x.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+            languages.choices = new List<string> { "Auto" }.Concat(matches).ToList();
+            languages.SetValueWithoutNotify(query.Length == 0 ? "Choose…" : $"{matches.Count} matches");
+        }
+
+        internal void Configure(VoiceServer server, VoiceEngine engine, IReadOnlyList<VoiceInfo> voices)
+        {
+            string previous = source.value;
+            string key = server.Id + "|" + server.BaseUri;
+            string profile = origin == key && ids.TryGetValue(profiles.value ?? "", out var current) ? current : null;
+            origin = key;
+            remote = !server.BaseUri.IsLoopback;
+            serverName = server.Name;
+            limit = engine.MaxReferenceSeconds;
+            names = engine.Languages?.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().OrderBy(x => x).ToList() ?? new List<string>();
+            FilterLanguages();
+            ids.Clear();
+            foreach (var voice in voices.Where(x => x.Type == "profile"))
+            {
+                string name = string.IsNullOrWhiteSpace(voice.Name) ? voice.Id : voice.Name;
+                if (ids.ContainsKey(name))
+                {
+                    name += " · " + voice.Id;
+                }
+                ids[name] = voice.Id;
+            }
+            profiles.choices = ids.Keys.ToList();
+            profiles.SetValueWithoutNotify(ids.FirstOrDefault(x => x.Value == profile).Key ?? "Select profile…");
+            var modes = new List<string> { Default };
+            if (ids.Count > 0)
+            {
+                modes.Add(Profile);
+            }
+            if (engine.SupportsCloning == true)
+            {
+                modes.Add(Reference);
+            }
+            if (engine.SupportsDesign == true)
+            {
+                modes.Add(Design);
+            }
+            source.choices = modes;
+            source.SetValueWithoutNotify(modes.Contains(previous) ? previous : Default);
+            tags.choices = engine.Options?.ReactionTags?.ToList() ?? new List<string>();
+            tags.SetValueWithoutNotify("Insert expression…");
+            tags.EnableInClassList("speech-hidden", tags.choices.Count == 0);
+            ShowMode();
+        }
+
+        void ShowMode()
+        {
+            profiles.EnableInClassList("speech-hidden", source.value != Profile);
+            instructions.EnableInClassList("speech-hidden", source.value != Design);
+            reference.EnableInClassList("speech-hidden", source.value != Reference);
+            notice.EnableInClassList("speech-hidden", !remote);
+            notice.text = source.value == Reference
+                ? $"Text and reference audio will be uploaded to {serverName}."
+                : $"Text will be sent to {serverName}.";
+        }
+
+        string SelectedLanguage => names.FirstOrDefault(x => string.Equals(x, language.value.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        internal string ValidationError()
+        {
+            {
+                if (!string.IsNullOrWhiteSpace(language.value) && SelectedLanguage == null)
+                {
+                    return "Choose a matching language or clear the field for Auto.";
+                }
+                if (source.value == Profile && !ids.ContainsKey(profiles.value ?? ""))
+                {
+                    return "Select a server profile.";
+                }
+                if (source.value == Reference && clip.value == null && external == null)
+                {
+                    return "Choose a reference recording.";
+                }
+                if (source.value == Reference && clip.value is AudioClip audio && audio.length > limit)
+                {
+                    return $"Choose a reference of {limit:0.#} seconds or less.";
+                }
+                if (source.value == Design && string.IsNullOrWhiteSpace(instructions.value))
+                {
+                    return "Enter voice design tags.";
+                }
+                if (seed.value < -1 || duration.value < 0 || steps.value < 0 || gap.value is < 0 or > 5000)
+                {
+                    return "Check seed, duration, steps and paragraph gap in Advanced settings.";
+                }
+                if (string.IsNullOrWhiteSpace(Speech.value))
+                {
+                    return "Enter speech text.";
+                }
+            }//Validation
+            return null;
+        }
+
+        internal async Task<VoiceGenerationRequest> SnapshotAsync(CancellationToken token)
+        {
+            var request = new VoiceGenerationRequest
+            {
+                Text = Speech.value,
+                Engine = "omnivoice",
+                Language = SelectedLanguage,
+                ProfileId = source.value == Profile ? ids[profiles.value] : null,
+                Instructions = source.value == Design ? instructions.value.Trim() : null,
+                Speed = duration.value == 0 ? speed.value : null,
+                DurationSeconds = duration.value > 0 ? duration.value : null,
+                Seed = seed.value >= 0 ? seed.value : null,
+                Steps = steps.value > 0 ? steps.value : null,
+                ParagraphGapMilliseconds = gap.value,
+                GuidanceScale = guidance.value,
+                Denoise = denoise.value,
+                WavBits = int.Parse(bits.value)
+            };
+            if (source.value == Reference)
+            {
+                request.ReferenceAudio = clip.value as AudioClip;
+                request.ReferenceText = transcript.value;
+                if (external != null)
+                {
+                    request.ReferenceWav = await File.ReadAllBytesAsync(external, token);
+                    if (WaveData.Inspect(request.ReferenceWav).duration > limit)
+                    {
+                        throw new ArgumentException($"Choose a reference of {limit:0.#} seconds or less.");
+                    }
+                }
+            }
+            return request;
+        }
+    }
+}
