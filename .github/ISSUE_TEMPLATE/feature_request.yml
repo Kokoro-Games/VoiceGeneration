@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest an improvement to the editor, public API or provider integration.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please search [existing issues](https://github.com/Kokoro-Games/VoiceGeneration/issues) first. Use fictional dialogue and sample data in public examples.
+  - type: textarea
+    id: workflow
+    attributes:
+      label: What are you trying to do?
+      description: Describe your workflow and where you get stuck.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to change?
+      description: Give an example of how the feature would work in Unity or through the public API.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or workarounds
+      description: What have you tried, and what limits its usefulness?
