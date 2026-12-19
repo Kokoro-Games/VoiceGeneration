@@ -1,3 +1,4 @@
+.github/
 docfx_project~
 Documentation~
 # Exclude ~ folders, but publish the complete Samples~ folder

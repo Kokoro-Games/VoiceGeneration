@@ -12,6 +12,10 @@ Use the `NameSO` suffix for ScriptableObject classes and matching filenames, for
 
 See the [installation and editor guide](README.md) and [public API examples](Guides~/PublicAPI.md). Keep [consumer tests](Tests/PublicApi/PublicApiTests.cs) independent of internal APIs. Do not grant their assembly friend access.
 
+## Documentation
+
+The local [DocFX source](docfx_project~/index.md) includes the [architecture](docfx_project~/docs/architecture.md), [API map](docfx_project~/docs/api-overview.md), [provider extension guide](docfx_project~/docs/providers.md) and [documentation workflow](docfx_project~/docs/documentation.md). The source and generated site are Git-ignored. For a clone, extract the [DocFX source ZIP](https://github.com/Kokoro-Games/VoiceGeneration/releases/download/v0.1.1/Kokoro.VoiceGeneration-0.1.1-DocFX-source.zip) at the package root. Keep the shared Codex template read-only and generate metadata or build HTML only when requested.
+
 ## Verification workflow
 
 Active mode: **Lightweight**

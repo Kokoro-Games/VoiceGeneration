@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.1.0 — Unreleased
+## 0.1.1 — 2026-12-19
+
+- Move the editor window to **Kokoro → Audio → Voice Generation**.
+- Add the documentation URL to the package manifest and distribute DocFX sources separately.
+- Exclude GitHub files from npm packages.
+
+## 0.1.0 — 2026-12-18
 
 ### Added
 

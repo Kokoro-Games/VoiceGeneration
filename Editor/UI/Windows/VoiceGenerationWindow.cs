@@ -91,7 +91,7 @@ namespace Kokoro.VoiceGeneration
         }
 
         /// <summary>Open or focus the speech authoring window.</summary>
-        [MenuItem("Window/Kokoro/Voice Generation")]
+        [MenuItem("Kokoro/Audio/Voice Generation")]
         public static void Open()
         {
             var window = GetWindow<VoiceGenerationWindow>();

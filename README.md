@@ -19,7 +19,7 @@ Install the model in VoiceStudio first. The editor checks for an existing instal
 1. Clone the repository or extract the release ZIP to a stable folder outside your Unity project.
 2. Open **Window → Package Manager** in Unity.
 3. Select **+ → Install package from disk** and choose the package's `package.json`.
-4. Open **Window → Kokoro → Voice Generation**.
+4. Open **Kokoro → Audio → Voice Generation**.
 
 ### From GitHub
 
@@ -29,10 +29,10 @@ With Git installed and access to the repository, select **+ → Install package 
 https://github.com/Kokoro-Games/VoiceGeneration.git
 ```
 
-Once the release tag is published, pin version 0.1.0 with
+Pin version 0.1.1 with
 
 ```text
-https://github.com/Kokoro-Games/VoiceGeneration.git#v0.1.0
+https://github.com/Kokoro-Games/VoiceGeneration.git#v0.1.1
 ```
 
 Install one copy of the package per project. If the sources already live under `Assets`, avoid adding a second copy through Package Manager.
