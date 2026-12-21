@@ -13,3 +13,16 @@
 
 .voice-transport Button { min-width: 62px; }
 .voice-transport Slider { min-width: 80px; flex-grow: 1; }
+
+.time-control
+{
+    min-width: 100px;
+    max-width: 100px;
+    -unity-text-align:middle-center;
+}
+
+.loop-control
+{
+    margin-right:5px;
+    -unity-text-align:middle-center;
+}

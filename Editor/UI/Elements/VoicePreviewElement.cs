@@ -1,3 +1,4 @@
+using Codice.Client.Common;
 using System;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -64,12 +65,14 @@ namespace Kokoro.VoiceGeneration
             controls.AddToClassList("voice-transport");
             play = new Button(TogglePlayback) { text = "Play", tooltip = "Play, pause or resume speech." };
             stop = new Button(Stop) { text = "Stop", tooltip = "Stop playback and return to the beginning." };
-            controls.Add(play);
-            controls.Add(stop);
-            controls.Add(time);
             controls.Add(loop);
-            controls.Add(new Label("Volume") { tooltip = volume.tooltip });
+            loop.AddToClassList("loop-control");
+            //controls.Add(new Label("Volume") { tooltip = volume.tooltip });
             controls.Add(volume);
+            time.AddToClassList("time-control");
+            controls.Add(time);
+            controls.Add(stop);
+            controls.Add(play);
             Add(controls);
             loop.RegisterValueChangedCallback(e =>
             {
