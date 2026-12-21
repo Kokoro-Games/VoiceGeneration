@@ -161,7 +161,7 @@ namespace Kokoro.VoiceGeneration
 
             var playTex = EditorGUIUtility.FindTexture("animation.play");
             var pauseTex = EditorGUIUtility.FindTexture("d_PauseButton On");
-            play.iconImage = !OwnsPlayback ? playTex : pauseTex/*player.IsPaused ? "Resume" : "Pause"*/;
+            play.iconImage = !OwnsPlayback ? playTex : player.IsPaused ? playTex:pauseTex/*player.IsPaused ? "Resume" : "Pause"*/;
             play.text = !OwnsPlayback ? "Play" : player.IsPaused ? "Resume" : "Pause";
             stop.SetEnabled(OwnsPlayback || position > 0);
             time.text = $"{position:0.00} / {audio?.Duration ?? 0:0.00} s";
