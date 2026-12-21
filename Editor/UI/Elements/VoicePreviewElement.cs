@@ -1,5 +1,6 @@
 using Codice.Client.Common;
 using System;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -63,8 +64,19 @@ namespace Kokoro.VoiceGeneration
             Add(waveform);
             var controls = new VisualElement();
             controls.AddToClassList("voice-transport");
-            play = new Button(TogglePlayback) { text = "Play", tooltip = "Play, pause or resume speech." };
-            stop = new Button(Stop) { text = "Stop", tooltip = "Stop playback and return to the beginning." };
+
+            var playTex = EditorGUIUtility.FindTexture("animation.play");
+            play = new Button(TogglePlayback) { 
+                text = "Play", 
+                tooltip = "Play, pause or resume speech.",
+                iconImage = Background.FromTexture2D(playTex)
+            };
+            var stopTex = EditorGUIUtility.FindTexture("StopButton");
+            stop = new Button(Stop) { 
+                text = "Stop", 
+                tooltip = "Stop playback and return to the beginning.",
+                iconImage = Background.FromTexture2D(stopTex)
+            };
             controls.Add(loop);
             loop.AddToClassList("loop-control");
             //controls.Add(new Label("Volume") { tooltip = volume.tooltip });
@@ -146,6 +158,10 @@ namespace Kokoro.VoiceGeneration
 
         void UpdateControls()
         {
+
+            var playTex = EditorGUIUtility.FindTexture("animation.play");
+            var pauseTex = EditorGUIUtility.FindTexture("d_PauseButton On");
+            play.iconImage = !OwnsPlayback ? playTex : pauseTex/*player.IsPaused ? "Resume" : "Pause"*/;
             play.text = !OwnsPlayback ? "Play" : player.IsPaused ? "Resume" : "Pause";
             stop.SetEnabled(OwnsPlayback || position > 0);
             time.text = $"{position:0.00} / {audio?.Duration ?? 0:0.00} s";
