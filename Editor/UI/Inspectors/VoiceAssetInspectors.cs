@@ -56,6 +56,11 @@ namespace Kokoro.VoiceGeneration
             Field(quality, "guidanceScale", new FloatField("Guidance"));
             Field(quality, "denoise", new Toggle("Denoise"));
             Field(quality, "bitDepth", new EnumField("WAV bit depth", VoiceBitDepth.Pcm16));
+            var eleven = VoiceGenerationUI.CreateSection("ElevenLabs", false, root);
+            Field(eleven, "stability", new Slider("Stability", 0, 1) { showInputField = true });
+            Field(eleven, "similarityBoost", new Slider("Similarity", 0, 1) { showInputField = true });
+            Field(eleven, "style", new Slider("Style", 0, 1) { showInputField = true });
+            Field(eleven, "speakerBoost", new Toggle("Speaker boost"));
             root.Add(OpenButton());
             return root;
         }
@@ -87,7 +92,7 @@ namespace Kokoro.VoiceGeneration
             var info = new Label();
             info.AddToClassList("voice-asset-note");
             var list = new DropdownField("Saved voice") { tooltip = "Choose a profile from the active provider." };
-            var refresh = new Button { text = "Fetch server voices", tooltip = "List existing voices on the active server." };
+            var refresh = new Button { text = "Fetch voices", tooltip = "List existing voices on the active server." };
             server.Add(info);
             server.Add(list);
             server.Add(refresh);
@@ -113,8 +118,8 @@ namespace Kokoro.VoiceGeneration
                 var profile = (VoiceProfileSO)target;
                 var owner = VoiceGeneration.Servers.All.FirstOrDefault(s => s.Id == profile._serverId);
                 info.text = string.IsNullOrEmpty(profile._profileId) ? "No voice selected." :
-                    $"{owner?.Name ?? "Unknown server"} · {profile._profileId}";
-                int index = Array.FindIndex(voices, x => x.Id == profile._profileId && connection == profile._serverId && profile._providerId == VoiceGeneration.Providers.Active.Id);
+                    $"{owner?.Name ?? profile._providerId ?? "Unknown provider"} · {profile._profileId}";
+                int index = Array.FindIndex(voices, x => x.Id == profile._profileId && (connection ?? string.Empty) == (profile._serverId ?? string.Empty) && profile._providerId == VoiceGeneration.Providers.Active.Id);
                 list.SetValueWithoutNotify(index < 0 ? "Select voice…" : list.choices[index]);
             }
             void ShowFields()
@@ -142,11 +147,11 @@ namespace Kokoro.VoiceGeneration
                 {
                     var provider = VoiceGeneration.Providers.Active;
                     {
-                        if (provider is not IVoiceDiscoveryProvider || provider is not IVoiceServerProvider endpoint)
+                        if (provider is not IVoiceDiscoveryProvider || provider is not IVoiceServerProvider && provider is not ElevenLabsProvider)
                         {
                             throw new InvalidOperationException("This provider does not expose saved server voices.");
                         }
-                        connection = endpoint.Server.Id;
+                        connection = (provider as IVoiceServerProvider)?.Server.Id;
                     }//Validation
                     var results = await ((IVoiceDiscoveryProvider)provider).DiscoverAsync(operation.Token);
                     operation.Token.ThrowIfCancellationRequested();

@@ -10,6 +10,9 @@ namespace Kokoro.VoiceGeneration
     {
         readonly VoiceServerRegistry registry = VoiceGeneration.Servers;
         VisualElement panel;
+        VisualElement studio;
+        VisualElement cloud;
+        DropdownField providers;
         ModelPanel models;
         CancellationTokenSource pending;
 
@@ -27,11 +30,24 @@ namespace Kokoro.VoiceGeneration
             var scroll = new ScrollView();
             VoiceGenerationUI.AddStyles(scroll, VoiceGenerationUI.Common, VoiceGenerationUI.Settings);
             rootElement.Add(scroll);
-            VoiceGenerationUI.CreateSection("Server connections", true, scroll).Add(panel);
-            var section = VoiceGenerationUI.CreateSection("GPU and loaded models", true, scroll);
+            providers = new DropdownField("Provider");
+            scroll.Add(providers);
+            providers.RegisterValueChangedCallback(e =>
+            {
+                var selected = VoiceGeneration.Providers.All.First(x => x.DisplayName == e.newValue);
+                VoiceGeneration.Providers.SetActive(selected.Id);
+            });
+            cloud = new VisualElement();
+            scroll.Add(cloud);
+            VoiceGenerationUI.CreateSection("ElevenLabs", true, cloud).Add(ElevenLabsSettingsView.Create());
+            studio = new VisualElement();
+            scroll.Add(studio);
+            VoiceGenerationUI.CreateSection("Server connections", true, studio).Add(panel);
+            var section = VoiceGenerationUI.CreateSection("GPU and loaded models", true, studio);
             models = new ModelPanel(section, () => VoiceGeneration.Providers.Get(VoiceStudioProvider.ProviderId));
             section.Add(models);
-            DrawDefaults(VoiceGenerationUI.CreateSection("Shared project defaults", true, scroll));
+            DrawDefaults(VoiceGenerationUI.CreateSection("Shared project defaults", true, studio));
+            VoiceGeneration.Providers.Changed += Refresh;
             registry.Changed += Refresh;
             AssemblyReloadEvents.beforeAssemblyReload += Cancel;
             EditorApplication.quitting += Cancel;
@@ -40,6 +56,7 @@ namespace Kokoro.VoiceGeneration
 
         public override void OnDeactivate()
         {
+            VoiceGeneration.Providers.Changed -= Refresh;
             registry.Changed -= Refresh;
             models?.Stop();
             AssemblyReloadEvents.beforeAssemblyReload -= Cancel;
@@ -98,8 +115,21 @@ namespace Kokoro.VoiceGeneration
 
         void Refresh()
         {
-            Draw(registry.Active);
-            models.Refresh();
+            var catalog = VoiceGeneration.Providers;
+            providers.choices = catalog.All.Select(x => x.DisplayName).ToList();
+            providers.SetValueWithoutNotify(catalog.Active.DisplayName);
+            cloud.EnableInClassList("vs-provider-hidden", catalog.Active is not ElevenLabsProvider);
+            studio.EnableInClassList("vs-provider-hidden", catalog.Active is not VoiceStudioProvider);
+            if (catalog.Active is VoiceStudioProvider)
+            {
+                Draw(registry.Active);
+                models.Refresh();
+            }
+            else
+            {
+                Cancel();
+                models.Stop();
+            }
         }
 
         void Draw(VoiceServer server, bool duplicate = false)

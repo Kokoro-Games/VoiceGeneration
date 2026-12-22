@@ -88,3 +88,5 @@
     margin-top: 8px;
     white-space: normal;
 }
+
+.vs-provider-hidden { display: none; }

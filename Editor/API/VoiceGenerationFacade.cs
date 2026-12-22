@@ -26,6 +26,15 @@ namespace Kokoro.VoiceGeneration
         /// <summary>Registered providers for this editor session. VoiceStudio is the built-in default.</summary>
         public static VoiceProviderRegistry Providers { get; } = new VoiceProviderRegistry(new VoiceStudioProvider(Servers));
 
+        static VoiceGeneration()
+        {
+            Providers.Register(new ElevenLabsProvider());
+            if (UnityEditor.EditorPrefs.GetBool(ElevenLabsProvider.Preference, false))
+            {
+                Providers.SetActive(ElevenLabsProvider.ProviderId);
+            }
+        }
+
         /// <summary>Bind a VoiceStudio client to a saved connection without changing the active selection. Null selects the active connection.</summary>
         public static VoiceStudioClient CreateClient(string serverId = null) => Servers.CreateClient(serverId);
         /// <summary>Generate WAV data on the active provider without creating a project asset.</summary>
@@ -78,7 +87,17 @@ namespace Kokoro.VoiceGeneration
             var request = profile != null ? profile.CreateRequest(text, preset) : new VoiceGenerationRequest { Text = text };
             if (profile == null)
             {
+                if (Providers.Active is ElevenLabsProvider)
+                {
+                    request.ProviderId = ElevenLabsProvider.ProviderId;
+                }
                 preset?.ApplyTo(request);
+            }
+            if (Providers.Active is ElevenLabsProvider eleven)
+            {
+                request.ProviderId ??= eleven.Id;
+                request.Engine ??= eleven.DefaultEngine;
+                return request;
             }
             if (string.IsNullOrWhiteSpace(request.Language) && !string.IsNullOrWhiteSpace(defaults.DefaultLanguage))
             {

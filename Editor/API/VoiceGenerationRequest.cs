@@ -53,6 +53,7 @@ namespace Kokoro.VoiceGeneration
         public AudioClip ReferenceAudio;
         /// <summary>Complete WAV file as an alternative to a Unity clip.</summary>
         public byte[] ReferenceWav;
+        public bool AllowElevenLabsCloning;
         /// <summary>Transcript corresponding to the reference recording.</summary>
         public string ReferenceText;
         /// <summary>Optional provider-specific engine ID.</summary>
@@ -63,6 +64,10 @@ namespace Kokoro.VoiceGeneration
         public string Instructions;
         /// <summary>Speech rate multiplier relative to normal speed.</summary>
         public float? Speed;
+        public float? Stability;
+        public float? SimilarityBoost;
+        public float? Style;
+        public bool? SpeakerBoost;
         /// <summary>Target speech length in seconds.</summary>
         public float? DurationSeconds;
         /// <summary>Requested random seed for synthesis.</summary>

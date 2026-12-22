@@ -223,6 +223,7 @@ namespace Kokoro.VoiceGeneration
                 Debug.LogWarning("Voice Generation could not read the preferred language. Using Auto.");
             }
             form = new SpeechForm(language);
+            form.RefreshVoices.clicked += () => Discover(false);
             form.Speech.value = draft ?? "";
             form.StripRichText.SetValueWithoutNotify(stripRichText);
             form.StripRichText.RegisterValueChangedCallback(e => stripRichText = e.newValue);
@@ -363,6 +364,7 @@ namespace Kokoro.VoiceGeneration
             ready = false;
             form.ClearDestination();
             refresh.SetEnabled(false);
+            form.RefreshVoices.SetEnabled(false);
             problem.AddToClassList("speech-hidden");
             if (refreshMonitoring)
             {
@@ -397,6 +399,7 @@ namespace Kokoro.VoiceGeneration
                 {
                     discovery = null;
                     refresh.SetEnabled(true);
+                    form.RefreshVoices.SetEnabled(true);
                     ValidateForm();
                 }
             }

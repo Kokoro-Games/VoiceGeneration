@@ -63,7 +63,7 @@ namespace Kokoro.VoiceGeneration
                 {
                     throw new ArgumentException("Enter speech text.");
                 }
-                if (source == VoiceSource.ServerProfile && (string.IsNullOrWhiteSpace(providerId) || string.IsNullOrWhiteSpace(serverId) || string.IsNullOrWhiteSpace(profileId)))
+                if (source == VoiceSource.ServerProfile && (string.IsNullOrWhiteSpace(providerId) || (providerId != ElevenLabsProvider.ProviderId && string.IsNullOrWhiteSpace(serverId)) || string.IsNullOrWhiteSpace(profileId)))
                 {
                     throw new InvalidOperationException("Choose a saved server voice.");
                 }

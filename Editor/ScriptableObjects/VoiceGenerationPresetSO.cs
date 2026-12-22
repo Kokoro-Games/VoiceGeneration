@@ -41,6 +41,16 @@ namespace Kokoro.VoiceGeneration
         [SerializeField] VoiceBitDepth bitDepth = VoiceBitDepth.Pcm16;
 
         /// <summary>Rate multiplier when no target duration is set.</summary>
+        [SerializeField] float stability = 0.5f;
+        [SerializeField] float similarityBoost = 0.75f;
+        [SerializeField] float style;
+        [SerializeField] bool speakerBoost = true;
+
+        public float _stability => stability;
+        public float _similarityBoost => similarityBoost;
+        public float _style => style;
+        public bool _speakerBoost => speakerBoost;
+
         public float _speed => speed;
         /// <summary>Target seconds, or zero to use speed.</summary>
         public float _durationSeconds => durationSeconds;
@@ -66,6 +76,15 @@ namespace Kokoro.VoiceGeneration
                     throw new ArgumentNullException(nameof(request));
                 }
             }//Validation
+            if (request.ProviderId == ElevenLabsProvider.ProviderId)
+            {
+                request.Speed = Mathf.Clamp(speed, 0.7f, 1.2f);
+                request.Stability = stability;
+                request.SimilarityBoost = similarityBoost;
+                request.Style = style;
+                request.SpeakerBoost = speakerBoost;
+                return;
+            }
             request.Speed = durationSeconds > 0 ? null : speed;
             request.DurationSeconds = durationSeconds > 0 ? durationSeconds : null;
             request.Seed = seed < 0 ? null : seed;
@@ -78,6 +97,10 @@ namespace Kokoro.VoiceGeneration
 
         internal void Capture(VoiceGenerationRequest request)
         {
+            stability = request.Stability ?? 0.5f;
+            similarityBoost = request.SimilarityBoost ?? 0.75f;
+            style = request.Style ?? 0;
+            speakerBoost = request.SpeakerBoost ?? true;
             speed = request.Speed ?? 1;
             durationSeconds = request.DurationSeconds ?? 0;
             seed = request.Seed ?? -1;

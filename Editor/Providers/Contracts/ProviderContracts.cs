@@ -46,6 +46,7 @@ namespace Kokoro.VoiceGeneration
     public sealed class VoiceProviderCapabilities
     {
         /// <summary>Selected synthesis engine identifier.</summary>
+        internal System.Collections.Generic.Dictionary<string, string[]> ModelLanguages { get; set; }
         public string Engine { get; set; }
         /// <summary>Short status label for the toolbar.</summary>
         public string Status { get; set; }

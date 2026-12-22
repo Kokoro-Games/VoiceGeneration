@@ -77,7 +77,7 @@ namespace Kokoro.VoiceGeneration
             };
             string voice = ids.FirstOrDefault(x => x.Value == profile._profileId).Key;
             {
-                if (mode == Profile && (profile._providerId != providerId || profile._serverId != configuredServer || voice == null))
+                if (mode == Profile && (profile._providerId != providerId || (profile._serverId ?? string.Empty) != (configuredServer ?? string.Empty) || voice == null))
                 {
                     throw new InvalidOperationException("This voice is unavailable. Select its original server and refresh.");
                 }
@@ -103,6 +103,10 @@ namespace Kokoro.VoiceGeneration
 
         internal void ApplyPreset(VoiceGenerationPresetSO preset)
         {
+            stability.value = preset._stability;
+            similarity.value = preset._similarityBoost;
+            styleAmount.value = preset._style;
+            speakerBoost.value = preset._speakerBoost;
             speed.value = preset._speed;
             duration.value = preset._durationSeconds;
             seed.value = preset._seed;

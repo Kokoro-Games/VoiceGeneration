@@ -3,7 +3,7 @@
   "displayName": "Kokoro Voice Generation",
   "description": "Provider-independent Unity Editor speech generation with a built-in VoiceStudio integration.",
   "author": "kokoro (http://kokorogames.net)",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "unity": "6000.0",
   "keywords": [
     "package",

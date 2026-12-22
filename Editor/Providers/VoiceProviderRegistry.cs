@@ -20,6 +20,8 @@ namespace Kokoro.VoiceGeneration
 
         /// <summary>Raised when registration or selection changes.</summary>
         public event Action Changed;
+
+        internal void RefreshActive() => Changed?.Invoke();
         /// <summary>Registered providers in this editor session.</summary>
         public IReadOnlyList<IVoiceGenerationProvider> All => providers.Values.ToArray();
         /// <summary>Provider for new requests.</summary>
@@ -46,7 +48,7 @@ namespace Kokoro.VoiceGeneration
         public void Unregister(string id)
         {
             {
-                if (id == defaultId)
+                if (id == defaultId || id == ElevenLabsProvider.ProviderId)
                 {
                     throw new InvalidOperationException("The built-in provider must remain registered.");
                 }
@@ -76,6 +78,10 @@ namespace Kokoro.VoiceGeneration
                 }
             }//Validation
             activeId = id;
+            if (id == defaultId || id == ElevenLabsProvider.ProviderId)
+            {
+                UnityEditor.EditorPrefs.SetBool(ElevenLabsProvider.Preference, id == ElevenLabsProvider.ProviderId);
+            }
             Changed?.Invoke();
         }
     }
