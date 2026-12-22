@@ -1,4 +1,5 @@
 using System;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 namespace Kokoro.VoiceGeneration
@@ -23,6 +24,25 @@ namespace Kokoro.VoiceGeneration
         // Include engine-supported reaction tags inline, for example [sigh].
         /// <summary>Speech text including any supported inline reaction tags.</summary>
         public string Text;
+        /// <summary>Remove Unity and TextMeshPro formatting before generation. Keeps inline expressions and leaves Text unchanged.</summary>
+        public bool StripRichText = true;
+
+        internal string SpeechText => StripRichText ? SpeechMarkup.Strip(Text) : Text;
+
+        internal VoiceGenerationRequest ForProvider()
+        {
+            string speech = SpeechText;
+            if (speech == Text)
+            {
+                return this;
+            }
+
+            var copy = (VoiceGenerationRequest)MemberwiseClone();
+            copy.Text = speech;
+            // Literal markup inside noparse must survive forwarding to another client.
+            copy.StripRichText = false;
+            return copy;
+        }
         /// <summary>Saved voice identifier on the target server.</summary>
         public string ProfileId;
         /// <summary>Required connection identity for a server-bound voice. This does not switch servers.</summary>
@@ -79,5 +99,41 @@ namespace Kokoro.VoiceGeneration
         public float? ClassTemperature;
         /// <summary>Engine-specific emotion setting.</summary>
         public string Emotion;
+    }
+
+    internal static class SpeechMarkup
+    {
+        static readonly Regex Tags = new Regex(
+            @"<(?<literal>/?noparse)>|<(?<line>br)\s*/?>|<#(?:[0-9a-f]{3,4}|[0-9a-f]{6}(?:[0-9a-f]{2})?)>|" +
+            @"</?(?:align|allcaps|alpha|b|color|cspace|font|font-weight|gradient|i|indent|line-height|" +
+            @"line-indent|link|lowercase|margin|margin-left|margin-right|mark|material|mspace|nobr|" +
+            @"page|pos|quad|rotate|s|size|smallcaps|space|sprite|strikethrough|style|sub|sup|u|" +
+            @"uppercase|voffset|width)(?:[=\s][^<>]*)?/?>",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        internal static string Strip(string text)
+        {
+            {
+                if (string.IsNullOrEmpty(text) || !text.Contains('<'))
+                {
+                    return text;
+                }
+            }//Validation
+
+            bool literal = false;
+            return Tags.Replace(text, match =>
+            {
+                if (match.Groups["literal"].Success)
+                {
+                    literal = match.Value[1] != '/';
+                    return string.Empty;
+                }
+                if (literal)
+                {
+                    return match.Value;
+                }
+                return match.Groups["line"].Success ? "\n" : string.Empty;
+            });
+        }
     }
 }

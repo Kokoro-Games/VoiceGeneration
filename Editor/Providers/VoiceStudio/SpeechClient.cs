@@ -112,7 +112,7 @@ namespace Kokoro.VoiceGeneration
         static void Validate(VoiceGenerationRequest r)
         {
             {
-                if (r == null || !Has(r.Text))
+                if (r == null || !Has(r.SpeechText))
                 {
                     throw new ArgumentException("Speech text is required.");
                 }
@@ -158,7 +158,7 @@ namespace Kokoro.VoiceGeneration
                 fields.Add(native ? key : compatible, value);
             }
 
-            Add(r.Text, "text", "input");
+            Add(r.SpeechText, "text", "input");
             Add(r.ProfileId, "profile_id", "voice");
             Add(r.PresetVoice, "preset_voice", "voice");
             Add(r.ReferenceText, "ref_text");

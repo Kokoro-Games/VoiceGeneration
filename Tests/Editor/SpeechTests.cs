@@ -48,6 +48,44 @@ namespace Kokoro.VoiceGeneration.Tests
         }
 
         [Test]
+        public async Task RichTextSpeechForm()
+        {
+            var form = new SpeechForm("");
+            form.Speech.value = "<b></b>";
+            Assert.IsTrue(form.StripRichText.value);
+            Assert.IsNotNull(form.ValidationError());
+            form.StripRichText.value = false;
+            var request = await form.SnapshotAsync(CancellationToken.None);
+            Assert.IsFalse(request.StripRichText);
+            Assert.AreEqual("<b></b>", request.Text);
+        }
+
+        [TestCase(SpeechEndpoint.Native)]
+        [TestCase(SpeechEndpoint.OpenAICompatible)]
+        public async Task RichTextPayload(SpeechEndpoint endpoint)
+        {
+            const string source = "<color=red><b>[sigh] Hi</b></color><BR/>Hello";
+            var request = new VoiceGenerationRequest { Text = source, Endpoint = endpoint };
+            using var content = VoiceStudioClient.BuildContent(request);
+            string body = await content.ReadAsStringAsync();
+            StringAssert.Contains(endpoint == SpeechEndpoint.Native ? "[sigh] Hi\nHello" : "[sigh] Hi\\nHello", body);
+            StringAssert.DoesNotContain("<color", body);
+            Assert.AreEqual(source, request.Text);
+            request.StripRichText = false;
+            using var raw = VoiceStudioClient.BuildContent(request);
+            StringAssert.Contains(source, await raw.ReadAsStringAsync());
+        }
+
+        [Test]
+        public void RichTextPreservesLiteralText()
+        {
+            const string text = "<#fff>2 < 3</color> [laugh] <unknown> <noparse><i>literal</i></noparse>";
+            Assert.AreEqual("2 < 3 [laugh] <unknown> <i>literal</i>", SpeechMarkup.Strip(text));
+            var request = new VoiceGenerationRequest { Text = "<size=18> </size>" };
+            Assert.IsFalse(VoiceGeneration.Validate(request, client.Server).IsValid);
+        }
+
+        [Test]
         public async Task NativeReferenceAndMetadata()
         {
             using var content = VoiceStudioClient.BuildContent(new VoiceGenerationRequest

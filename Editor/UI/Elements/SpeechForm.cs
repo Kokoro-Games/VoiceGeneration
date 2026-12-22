@@ -48,6 +48,12 @@ namespace Kokoro.VoiceGeneration
         bool remote;
         double? limit;
         internal readonly TextField Speech = new TextField { multiline = true, name = "speech-text" };
+        internal readonly Toggle StripRichText = new Toggle
+        {
+            text = "Strip rich text",
+            value = true,
+            tooltip = "Remove Unity and TextMeshPro formatting for speech. Keep expressions like [sigh] and convert <br> to a line break."
+        };
         internal event Action Changed;
 
         internal SpeechForm(string initialLanguage)
@@ -105,6 +111,8 @@ namespace Kokoro.VoiceGeneration
             Speech.tooltip = "Text sent to the selected speech provider when you generate.";
             Speech.textEdition.placeholder = "Enter text to generate speech…";
             text.Add(Speech);
+            text.Add(StripRichText);
+            StripRichText.RegisterValueChangedCallback(_ => Changed?.Invoke());
             tags.tooltip = "Insert an engine-supported expression at the cursor.";
             tags.AddToClassList("speech-tags");
             tags.RegisterValueChangedCallback(e =>
@@ -278,7 +286,7 @@ namespace Kokoro.VoiceGeneration
                 {
                     return "Check seed, duration, steps and paragraph gap in Advanced settings.";
                 }
-                if (requireText && string.IsNullOrWhiteSpace(Speech.value))
+                if (requireText && string.IsNullOrWhiteSpace(StripRichText.value ? SpeechMarkup.Strip(Speech.value) : Speech.value))
                 {
                     return "Enter speech text.";
                 }
@@ -291,6 +299,7 @@ namespace Kokoro.VoiceGeneration
             var request = new VoiceGenerationRequest
             {
                 Text = Speech.value,
+                StripRichText = this.StripRichText.value,
                 Engine = capabilities.Engine,
                 ProviderId = source.value == Profile ? providerId : null,
                 Language = SelectedLanguage,

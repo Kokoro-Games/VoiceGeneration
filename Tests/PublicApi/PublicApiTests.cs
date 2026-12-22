@@ -62,6 +62,7 @@ namespace VoiceGenerationIntegration.Tests
             public string Id => "test-offline";
             public string DisplayName => "Offline test";
             public int Calls { get; private set; }
+            public string LastText { get; private set; }
 
             public VoiceValidationResult Validate(VoiceGenerationRequest request) =>
                 new VoiceValidationResult(request.Text == "Test", "Expected test text");
@@ -71,6 +72,7 @@ namespace VoiceGenerationIntegration.Tests
             {
                 token.ThrowIfCancellationRequested();
                 Calls++;
+                LastText = request.Text;
                 var bytes = Convert.FromBase64String("UklGRiYAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQIAAAAAAA==");
                 progress?.Report(new VoiceGenerationProgress(VoiceGenerationStage.Completed, "Ready"));
                 return Task.FromResult(new VoiceGenerationResult(bytes, null, "offline", null, TimeSpan.Zero, Id));
@@ -89,9 +91,15 @@ namespace VoiceGenerationIntegration.Tests
                 Assert.AreSame(original, registry.Active);
                 Assert.Throws<ArgumentException>(() => registry.Register(offline));
                 registry.SetActive(offline.Id);
-                var request = Generation.CreateRequest("Test");
+                var request = Generation.CreateRequest("<b>Test</b>");
+                Assert.IsTrue(request.StripRichText);
                 Assert.IsTrue(Generation.Validate(request).IsValid);
                 Assert.AreEqual(offline.Id, (await Generation.GenerateAsync(request)).ProviderId);
+                Assert.AreEqual("Test", offline.LastText);
+                Assert.AreEqual("<b>Test</b>", request.Text);
+                request.StripRichText = false;
+                Assert.IsFalse(Generation.Validate(request).IsValid);
+                request.StripRichText = true;
                 var clip = await Generation.GenerateClipAsync(request);
                 UnityEngine.Object.DestroyImmediate(clip);
                 request.ServerId = Generation.Servers.Active.Id;

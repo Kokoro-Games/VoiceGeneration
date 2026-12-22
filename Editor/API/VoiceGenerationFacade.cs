@@ -37,6 +37,7 @@ namespace Kokoro.VoiceGeneration
             IProgress<VoiceGenerationProgress> progress, CancellationToken token = default)
         {
             var provider = Providers.Active;
+            request = request?.ForProvider();
             {
                 token.ThrowIfCancellationRequested();
                 if (string.IsNullOrWhiteSpace(request?.Text))
@@ -101,6 +102,7 @@ namespace Kokoro.VoiceGeneration
         /// Does not check server availability or installed models.</summary>
         public static VoiceValidationResult Validate(VoiceGenerationRequest request, VoiceServer server = null)
         {
+            request = request?.ForProvider();
             {
                 if (string.IsNullOrWhiteSpace(request?.Text))
                 {

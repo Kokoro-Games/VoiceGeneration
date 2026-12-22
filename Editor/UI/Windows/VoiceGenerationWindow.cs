@@ -45,6 +45,7 @@ namespace Kokoro.VoiceGeneration
         bool writing;
         bool confirm;
         string draft;
+        bool stripRichText = true;
         ScriptableObject queuedAsset;
         TabView workspace;
         Tab generation;
@@ -223,6 +224,8 @@ namespace Kokoro.VoiceGeneration
             }
             form = new SpeechForm(language);
             form.Speech.value = draft ?? "";
+            form.StripRichText.SetValueWithoutNotify(stripRichText);
+            form.StripRichText.RegisterValueChangedCallback(e => stripRichText = e.newValue);
             form.Speech.RegisterValueChangedCallback(e => draft = e.newValue);
             form.Changed += ValidateForm;
             scroll.Add(form);
